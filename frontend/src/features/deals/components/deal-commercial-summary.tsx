@@ -1,13 +1,7 @@
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
-
-import {
-  Badge,
-} from "@/components/ui/badge";
 
 import {
   Progress,
@@ -51,9 +45,10 @@ export function DealCommercialSummary({
       : 0;
 
   return (
-      <CardContent>
+      <Card className="min-w-0 overflow-hidden">
+      <CardContent className="p-3 sm:p-5">
 
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:gap-4">
 
           <SummaryCard
             className="lg:col-span-3"
@@ -168,6 +163,7 @@ export function DealCommercialSummary({
         </div>
 
       </CardContent>
+      </Card>
 
   );
 
@@ -211,9 +207,9 @@ function SummaryCard({
 
       <CardContent className="p-5">
 
-        <div className="flex items-center justify-between">
+        <div className="flex min-w-0 items-start justify-between gap-3">
 
-          <div>
+          <div className="min-w-0">
 
             <p className="text-sm text-muted-foreground">
 
@@ -224,8 +220,8 @@ function SummaryCard({
             <p
               className={`mt-3 font-bold ${
                 large
-                  ? "text-3xl"
-                  : "text-2xl"
+                  ? "whitespace-nowrap text-2xl sm:text-3xl"
+                  : "whitespace-nowrap text-xl sm:text-2xl"
               } ${valueClassName ?? ""}`}
             >
 

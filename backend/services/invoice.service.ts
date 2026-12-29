@@ -1,4 +1,10 @@
 import { prisma } from "@/lib/prisma";
+import { badRequest, conflict, forbidden, notFound } from "@/lib/app-error";
+import { canCreateInvoiceForDeal } from "@/lib/invoice-policy";
+import {
+  paginationMeta,
+  type PaginationInput,
+} from "@/lib/pagination";
 
 import {
   invoiceNumberService,
@@ -25,9 +31,11 @@ await prisma.deal.findUnique({
 });
 
   if (!deal) {
-    throw new Error(
-      "Deal not found"
-    );
+    throw notFound("Deal not found");
+  }
+
+  if (!canCreateInvoiceForDeal(user.role, deal.assignedTo, user.userId)) {
+    throw forbidden("Sales can create invoices only for deals assigned to them");
   }
 
   if(
@@ -36,9 +44,7 @@ deal.status!=="WON"
 
 ){
 
-throw new Error(
-"Only WON deal can be invoiced."
-);
+throw conflict("Only WON deal can be invoiced.");
 
 }
 
@@ -55,9 +61,7 @@ const pendingNegotiation =
   });
 
 if (pendingNegotiation) {
-  throw new Error(
-    "There is pending negotiation request."
-  );
+  throw conflict("There is pending negotiation request.");
 }
   //////////////////////////////////////////////////
 // COMMERCIAL VALIDATION
@@ -65,9 +69,7 @@ if (pendingNegotiation) {
 
 if(Number(deal.grandTotal)<=0){
 
-    throw new Error(
-        "Deal grand total must be greater than zero."
-    );
+    throw badRequest("Deal grand total must be greater than zero.");
 
 }
 
@@ -81,9 +83,7 @@ if(Number(deal.grandTotal)<=0){
     });
 
   if (existingMasterInvoice) {
-    throw new Error(
-      "Master invoice already exists"
-    );
+    throw conflict("Master invoice already exists");
   }
 
   const paymentType =
@@ -97,9 +97,7 @@ if(Number(deal.grandTotal)<=0){
       paymentType
     )
   ) {
-    throw new Error(
-      "Invalid payment type"
-    );
+    throw badRequest("Invalid payment type");
   }
 
   if (
@@ -108,9 +106,7 @@ if(Number(deal.grandTotal)<=0){
       "QRIS_MIDTRANS",
     ].includes(paymentMethod)
   ) {
-    throw new Error(
-      "Invalid payment method"
-    );
+    throw badRequest("Invalid payment method");
   }
 
   //////////////////////////////////////////////////
@@ -125,7 +121,7 @@ if (paymentType === "FULL") {
     //////////////////////////////////////////////////
 
     const masterInvoiceNumber =
-      await invoiceNumberService.generateMasterInvoiceNumber();
+      await invoiceNumberService.generateMasterInvoiceNumber(tx);
 
     //////////////////////////////////////////////////
     // CREATE MASTER INVOICE
@@ -262,15 +258,11 @@ if (paymentType === "FULL") {
     !Array.isArray(terms) ||
     terms.length === 0
   ) {
-    throw new Error(
-      "Terms are required"
-    );
+    throw badRequest("Terms are required");
   }
 
   if (terms.length > 5) {
-    throw new Error(
-      "Maximum 5 terms allowed"
-    );
+    throw badRequest("Maximum 5 terms allowed");
   }
 
   const totalPercent =
@@ -285,18 +277,15 @@ if (paymentType === "FULL") {
     );
 
   if (totalPercent !== 100) {
-    throw new Error(
-      "Total termin percentage must equal 100%"
-    );
+    throw badRequest("Total termin percentage must equal 100%");
   }
-
-  const masterInvoiceNumber =
-    await invoiceNumberService
-      .generateMasterInvoiceNumber();
 
   const result =
     await prisma.$transaction(
       async (tx) => {
+
+        const masterInvoiceNumber =
+          await invoiceNumberService.generateMasterInvoiceNumber(tx);
 
         //////////////////////////////////////////////////
         // MASTER INVOICE
@@ -516,37 +505,26 @@ if (
   return result;
 },
 
-  async list() {
-
-  return prisma.invoice.findMany({
-
-    include: {
-
-      deal: {
-
+  async list(pagination: PaginationInput) {
+    const [items, total] = await Promise.all([
+      prisma.invoice.findMany({
         include: {
-
-          lead: true,
-
+          deal: { include: { lead: true } },
+          payments: true,
+          parentInvoice: true,
+          childInvoices: true,
         },
+        orderBy: { issuedAt: "desc" },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      prisma.invoice.count(),
+    ]);
 
-      },
-
-      payments: true,
-
-      parentInvoice: true,
-
-      childInvoices: true,
-
-    },
-
-    orderBy: {
-
-      issuedAt: "desc",
-
-    },
-
-  });
+    return {
+      items,
+      pagination: paginationMeta(pagination, total),
+    };
 
 },
 
@@ -592,9 +570,7 @@ if (
   });
 
   if (!invoice) {
-    throw new Error(
-      "Invoice not found"
-    );
+    throw notFound("Invoice not found");
   }
 
   return invoice;
@@ -603,9 +579,7 @@ if (
   async getTerms(invoiceId: string) {
 
     if (!invoiceId) {
-  throw new Error(
-    "Invoice ID is required"
-  );
+  throw badRequest("Invoice ID is required");
 }
 
   const masterInvoice =
@@ -626,9 +600,7 @@ if (
     
 
   if (!masterInvoice) {
-    throw new Error(
-      "Invoice not found"
-    );
+    throw notFound("Invoice not found");
   }
 
   return {
@@ -645,9 +617,7 @@ async getProgress(
 { 
 
  if (!invoiceId) {
-  throw new Error(
-    "Invoice ID is required"
-  );
+  throw badRequest("Invoice ID is required");
 }
   const invoice =
     await prisma.invoice.findUnique({
@@ -657,9 +627,7 @@ async getProgress(
     });
 
   if (!invoice) {
-    throw new Error(
-      "Invoice not found"
-    );
+    throw notFound("Invoice not found");
   }
 
   const progressPercent =

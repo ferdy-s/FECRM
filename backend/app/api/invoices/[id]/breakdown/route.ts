@@ -1,21 +1,15 @@
 import { success } from "@/lib/response";
 import { withError } from "@/middlewares/error.middleware";
+import { requireAuth } from "@/middlewares/auth.middleware";
 import { invoiceBreakdownService } from "@/services/invoice-breakdown.service";
 
 export const GET = withError(
-  async (
-    req: Request,
-    context: any
+  requireAuth(async (
+    _req: Request,
+    context: { params: Promise<{ id: string }> },
   ) => {
-
-    const params =
-      await context.params;
-
-    const result =
-      await invoiceBreakdownService.detail(
-        params.id
-      );
-
+    const { id } = await context.params;
+    const result = await invoiceBreakdownService.detail(id);
     return success(result);
-  }
+  }),
 );

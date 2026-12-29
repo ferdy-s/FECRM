@@ -14,6 +14,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -41,6 +42,7 @@ import {
 import {
   useAttachProduct,
 } from "@/hooks/use-attach-product";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 interface Props {
 
@@ -56,6 +58,7 @@ export function AttachProductDialog({
 
   const [open, setOpen] =
     useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const [quantity, setQuantity] =
     useState(1);
@@ -97,7 +100,12 @@ export function AttachProductDialog({
     )
       return;
 
-    attachMutation.mutate(
+    setConfirmOpen(true);
+  }
+
+  async function confirmAttach() {
+    try {
+      await attachMutation.mutateAsync(
 
       {
 
@@ -109,26 +117,19 @@ export function AttachProductDialog({
 
       },
 
-      {
-
-        onSuccess() {
-
-          setOpen(false);
-
-          setSelected([]);
-
-          setQuantity(1);
-
-        },
-
-      },
-
-    );
-
+      );
+      setOpen(false);
+      setSelected([]);
+      setQuantity(1);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   return (
 
+    <>
     <Dialog
       open={open}
       onOpenChange={setOpen}
@@ -147,9 +148,7 @@ export function AttachProductDialog({
       </DialogTrigger>
 
       <DialogContent
-        className="
-          max-w-xl
-        "
+        className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] sm:max-w-xl"
       >
 
         <DialogHeader>
@@ -159,6 +158,7 @@ export function AttachProductDialog({
             Attach Product
 
           </DialogTitle>
+          <DialogDescription>Select one or more products and set the quantity to add them to this deal.</DialogDescription>
 
         </DialogHeader>
 
@@ -244,6 +244,7 @@ export function AttachProductDialog({
 
                       <div
                         className="
+                          min-w-0
                           flex-1
                         "
                       >
@@ -308,6 +309,16 @@ export function AttachProductDialog({
       </DialogContent>
 
     </Dialog>
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title="Add selected products to this deal?"
+      description={`${selected.length} product${selected.length === 1 ? "" : "s"} will be added at quantity ${quantity}. This updates the deal subtotal and total.`}
+      confirmLabel="Add products"
+      pending={attachMutation.isPending}
+      onConfirm={confirmAttach}
+    />
+    </>
 
   );
 

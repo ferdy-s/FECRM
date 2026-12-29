@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { useCreateLeadForm } from "../hooks/use-create-lead-form";
 
@@ -28,6 +28,8 @@ import {
 import {
   Button,
 } from "@/components/ui/button";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import {
   Select,
@@ -44,6 +46,7 @@ interface Props {
 export function CreateLeadForm({
   onSuccess,
 }: Props) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const form =
     useCreateLeadForm();
@@ -59,18 +62,18 @@ export function CreateLeadForm({
     data: users = [],
   } = useSalesUsers();
 
-  const onSubmit =
-    form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit(() => setConfirmOpen(true));
 
+  const confirmCreate = () => form.handleSubmit(async (values) => {
+    try {
       await createLead.mutateAsync(values);
-
-      form.reset({
-        country: "Indonesia",
-      });
-
+      form.reset({ country: "Indonesia" });
       onSuccess?.();
-
-    });
+      return true;
+    } catch {
+      return false;
+    }
+  })();
 
   useEffect(() => {
 
@@ -82,15 +85,20 @@ export function CreateLeadForm({
   }, [form]);
 
   return (
-
+    <>
     <Form {...form}>
 
       <form
         onSubmit={onSubmit}
-        className="space-y-6"
+        className="space-y-4 sm:space-y-5"
       >
-
-        <div className="grid gap-5 md:grid-cols-2">
+        <Card size="sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base">Contact details</CardTitle>
+            <CardDescription>Start with the person and company you are working with.</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-5">
 
           <FormField
             control={form.control}
@@ -194,7 +202,15 @@ export function CreateLeadForm({
           />
 
         </div>
+          </CardContent>
+        </Card>
 
+        <Card size="sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base">Location</CardTitle>
+            <CardDescription>Add the lead’s business address for account context.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-0">
         <FormField
           control={form.control}
           name="address"
@@ -216,7 +232,7 @@ export function CreateLeadForm({
           )}
         />
 
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-5">
 
           <FormField
             control={form.control}
@@ -291,8 +307,16 @@ export function CreateLeadForm({
           />
 
         </div>
+          </CardContent>
+        </Card>
 
-        <div className="grid gap-5 md:grid-cols-2">
+        <Card size="sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base">Ownership and source</CardTitle>
+            <CardDescription>Set the acquisition channel and the teammate responsible for follow-up.</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-5">
 
           <FormField
             control={form.control}
@@ -383,21 +407,32 @@ export function CreateLeadForm({
           />
 
         </div>
+          </CardContent>
+        </Card>
 
-        <Button
-          type="submit"
-          className="w-full"
-          disabled={createLead.isPending}
-        >
-          {createLead.isPending
-            ? "Creating..."
-            : "Create Lead"}
-        </Button>
+        <div className="flex justify-end border-t pt-4">
+          <Button
+            type="submit"
+            className="h-11 w-full sm:w-auto sm:min-w-40"
+            disabled={createLead.isPending}
+          >
+            {createLead.isPending ? "Creating..." : "Create Lead"}
+          </Button>
+        </div>
 
       </form>
 
     </Form>
-
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title="Create this lead?"
+      description={`Add ${form.getValues("company") || "this company"} to the pipeline and assign it for follow-up.`}
+      confirmLabel="Create lead"
+      pending={createLead.isPending}
+      onConfirm={confirmCreate}
+    />
+    </>
   );
 
 }

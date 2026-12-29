@@ -1,7 +1,11 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-
-import { dealCommercialService }
-from "./deal-commercial.service";
+import { badRequest, conflict, forbidden, notFound } from "@/lib/app-error";
+import { calculateInvoiceProgress } from "@/lib/payment-math";
+import {
+  paginationMeta,
+  type PaginationInput,
+} from "@/lib/pagination";
 
 export const paymentService = {
   async upload(data: any, user: any) {
@@ -20,26 +24,20 @@ export const paymentService = {
     });
 
 if (!invoice) {
-  throw new Error(
-    "Invoice not found"
-  );
+  throw notFound("Invoice not found");
 }
 
 if (
   invoice.invoiceKind === "MASTER" &&
   invoice.paymentType === "TERMIN"
 ) {
-  throw new Error(
-    "Payment must be made to termin invoice"
-  );
+  throw badRequest("Payment must be made to termin invoice");
 }
 
 if (
   invoice.status === "PAID"
 ) {
-  throw new Error(
-    "Invoice already paid"
-  );
+  throw conflict("Invoice already paid");
 }
 
 const remainingAmount =
@@ -51,32 +49,24 @@ if (
   Number(data.amount) >
   remainingAmount
 ) {
-  throw new Error(
-    "Payment exceeds remaining amount"
-  );
+  throw badRequest("Payment exceeds remaining amount");
 }
 
 if (
   Number(data.amount) <= 0
 ) {
-  throw new Error(
-    "Payment amount must be greater than zero"
-  );
+  throw badRequest("Payment amount must be greater than zero");
 }
 
 if (!data.proofUrl) {
-  throw new Error(
-    "Payment proof required"
-  );
+  throw badRequest("Payment proof required");
 }
 
     if (
       user.role === "SALES" &&
       invoice.deal.assignedTo !== user.userId
     ) {
-      throw new Error(
-        "You are not assigned to this deal"
-      );
+      throw forbidden("You are not assigned to this deal");
     }
 
 const pendingPayment =
@@ -88,9 +78,7 @@ await prisma.payment.findFirst({
 });
 
 if (pendingPayment) {
-  throw new Error(
-    "Pending payment already exists"
-  );
+  throw conflict("Pending payment already exists");
 }
 
 const isOverdue =
@@ -168,7 +156,7 @@ async detail(paymentId: string) {
   });
 
   if (!payment) {
-    throw new Error("Payment not found");
+    throw notFound("Payment not found");
   }
 
   return payment;
@@ -176,275 +164,190 @@ async detail(paymentId: string) {
 
 
 
- async verify(
-  paymentId: string,
-  status: any,
-  user: any | null,
-  isGateway = false,
-) {
-
-  const verifiedBy =
-  isGateway ? null : user!.userId;
-
-  const payment =
-    await prisma.payment.findUnique({
-      where: {
-        id: paymentId,
-      },
-
-      include: {
-        invoice: {
-          include: {
-            deal: true,
-          },
-        },
-      },
-    });
-
-    if (!payment) {
-      throw new Error(
-        "Payment not found"
-      );
-    }
-
-    if (
-      payment.status === "VERIFIED"
-    ) {
-      throw new Error(
-        "Payment already verified"
-      );
-    }
-
-    if (
-  status !== "VERIFIED" &&
-  status !== "REJECTED"
-) {
-  throw new Error(
-    "Invalid payment status"
-  );
-}
-
-    const updatedPayment =
-      await prisma.payment.update({
-        where: {
-          id: paymentId,
-        },
-
-        data: {
-  status,
-
- verifiedBy,
-
-  verifiedAt: new Date(),
-
-  ...(status === "VERIFIED" && {
-    paidAt: new Date(),
-  }),
-},
-      });
-
-    if (status === "VERIFIED") {
-      //////////////////////////////////////////////////
-      // INVOICE PROGRESS
-      //////////////////////////////////////////////////
-
-      const newPaidAmount =
-        Number(
-          payment.invoice.paidAmount
-        ) +
-        Number(payment.amount);
-
-      if (
-        newPaidAmount >
-        Number(
-          payment.invoice.amount
-        )
-      ) {
-        throw new Error(
-          "Payment exceeds invoice amount"
-        );
-      }
-
-      const remainingAmount =
-        Math.max(
-          Number(
-            payment.invoice.amount
-          ) - newPaidAmount,
-          0
-        );
-
-      let invoiceStatus:
-        | "UNPAID"
-        | "PARTIAL"
-        | "PAID" = "UNPAID";
-
-      if (newPaidAmount > 0) {
-        invoiceStatus = "PARTIAL";
-      }
-
-      if (
-        newPaidAmount >=
-        Number(
-          payment.invoice.amount
-        )
-      ) {
-        invoiceStatus = "PAID";
-      }
-
-      const updatedInvoice =
-  await prisma.invoice.update({
-    where: {
-      id: payment.invoiceId,
-    },
-
-    data: {
-      paidAmount: newPaidAmount,
-
-      remainingAmount,
-
-      status: invoiceStatus,
-    },
-  });
-
-  //////////////////////////////////////////////////
-// MASTER INVOICE PROGRESS ENGINE
-//////////////////////////////////////////////////
-
-if (
-  updatedInvoice.invoiceKind ===
-  "TERMIN" &&
-  updatedInvoice.parentInvoiceId
-) {
-
-  const termInvoices =
-    await prisma.invoice.findMany({
-      where: {
-        parentInvoiceId:
-          updatedInvoice.parentInvoiceId,
-      },
-    });
-
-  const totalAmount =
-    termInvoices.reduce(
-      (sum, invoice) =>
-        sum +
-        Number(invoice.amount),
-      0
-    );
-
-  const totalPaid =
-    termInvoices.reduce(
-      (sum, invoice) =>
-        sum +
-        Number(
-          invoice.paidAmount
-        ),
-      0
-    );
-
-  const masterRemainingAmount =
-    Math.max(
-      totalAmount -
-        totalPaid,
-      0
-    );
-
-  let masterStatus:
-    | "UNPAID"
-    | "PARTIAL"
-    | "PAID" =
-    "UNPAID";
-
-  if (totalPaid > 0) {
-    masterStatus =
-      "PARTIAL";
-  }
-
-  if (
-    totalPaid >=
-    totalAmount
+  async verify(
+    paymentId: string,
+    status: "VERIFIED" | "REJECTED",
+    user: { userId: string } | null,
+    isGateway = false,
   ) {
-    masterStatus =
-      "PAID";
-  }
-
-  await prisma.invoice.update({
-    where: {
-      id:
-        updatedInvoice.parentInvoiceId,
-    },
-
-    data: {
-      paidAmount:
-        totalPaid,
-
-      remainingAmount:
-        masterRemainingAmount,
-
-      status:
-        masterStatus,
-    },
-  });
-}
-
-      //////////////////////////////////////////////////
-      // DEAL COLLECTION
-      //////////////////////////////////////////////////
-      
-
-      await dealCommercialService.recalculate(
-    payment.invoice.deal.id
-);
+    if (status !== "VERIFIED" && status !== "REJECTED") {
+      throw badRequest("Invalid payment status");
     }
 
-    if (!isGateway) {
+    if (!isGateway && !user) {
+      throw forbidden("Authenticated verifier is required");
+    }
 
-    await prisma.$transaction([
+    const verifiedBy = isGateway ? null : user!.userId;
 
-        prisma.activity.create({
+    // Serializable isolation plus a conditional status update ensures only one
+    // verifier can apply this payment and that invoice totals are not lost when
+    // two distinct payments for the same invoice are verified concurrently.
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await prisma.$transaction(
+          async (tx) => {
+            const payment = await tx.payment.findUnique({
+              where: { id: paymentId },
+              include: {
+                invoice: {
+                  include: { deal: true },
+                },
+              },
+            });
 
-            data: {
+            if (!payment) {
+              throw notFound("Payment not found");
+            }
 
-                leadId:
-                    payment.invoice.deal.leadId,
+            if (payment.status !== "PENDING") {
+              throw conflict("Only pending payment can be verified or rejected");
+            }
 
-                userId:
-                    user!.userId,
+            if (
+              status === "VERIFIED" &&
+              payment.invoice.remainingAmount.lt(payment.amount)
+            ) {
+              throw badRequest("Payment exceeds invoice remaining amount");
+            }
 
-                type:"FINANCE",
+            const paymentClaim = await tx.payment.updateMany({
+              where: {
+                id: paymentId,
+                status: "PENDING",
+              },
+              data: {
+                status,
+                verifiedBy,
+                verifiedAt: new Date(),
+                ...(status === "VERIFIED" ? { paidAt: new Date() } : {}),
+              },
+            });
 
-                description:
-                    status==="VERIFIED"
-                    ? "Payment verified"
-                    : "Payment rejected",
+            if (paymentClaim.count !== 1) {
+              throw conflict("Payment was already processed");
+            }
 
-            },
+            const updatedPayment = await tx.payment.findUniqueOrThrow({
+              where: { id: paymentId },
+            });
 
-        }),
+            if (status === "VERIFIED") {
+              const progress = calculateInvoiceProgress(
+                payment.invoice.amount,
+                payment.invoice.paidAmount,
+                payment.amount,
+              );
 
-        prisma.auditLog.create({
+              const updatedInvoice = await tx.invoice.update({
+                where: { id: payment.invoiceId },
+                data: {
+                  paidAmount: progress.paidAmount,
+                  remainingAmount: progress.remainingAmount,
+                  status: progress.status,
+                },
+              });
 
-            data:{
+              let masterInvoice = updatedInvoice;
 
-                entity:"Payment",
+              if (
+                updatedInvoice.invoiceKind === "TERMIN" &&
+                updatedInvoice.parentInvoiceId
+              ) {
+                const termInvoices = await tx.invoice.findMany({
+                  where: { parentInvoiceId: updatedInvoice.parentInvoiceId },
+                  select: { amount: true, paidAmount: true },
+                });
 
-                entityId:payment.id,
+                const totals = termInvoices.reduce(
+                  (sum, invoice) => ({
+                    amount: sum.amount.plus(invoice.amount),
+                    paid: sum.paid.plus(invoice.paidAmount),
+                  }),
+                  {
+                    amount: new Prisma.Decimal(0),
+                    paid: new Prisma.Decimal(0),
+                  },
+                );
+                const masterRemainingAmount = totals.amount.minus(totals.paid);
+                const masterStatus = masterRemainingAmount.isZero()
+                  ? "PAID"
+                  : totals.paid.isZero()
+                    ? "UNPAID"
+                    : "PARTIAL";
 
-                action:
-                    `${status}_${payment.invoice.invoiceNumber}`,
+                masterInvoice = await tx.invoice.update({
+                  where: { id: updatedInvoice.parentInvoiceId },
+                  data: {
+                    amount: totals.amount,
+                    paidAmount: totals.paid,
+                    remainingAmount: masterRemainingAmount,
+                    status: masterStatus,
+                  },
+                });
+              }
 
-                userId:
-                    user!.userId,
+              const outstandingAmount = payment.invoice.deal.grandTotal.minus(
+                masterInvoice.paidAmount,
+              );
+              const safeOutstandingAmount = outstandingAmount.lt(0)
+                ? new Prisma.Decimal(0)
+                : outstandingAmount;
 
-            },
+              await tx.deal.update({
+                where: { id: payment.invoice.deal.id },
+                data: {
+                  collectedAmount: masterInvoice.paidAmount,
+                  outstandingAmount: safeOutstandingAmount,
+                  collectionStatus:
+                    masterInvoice.status === "PAID"
+                      ? "PAID"
+                      : masterInvoice.paidAmount.isZero()
+                        ? "UNPAID"
+                        : "PARTIAL",
+                },
+              });
+            }
 
-        }),
+            if (!isGateway) {
+              await tx.activity.create({
+                data: {
+                  leadId: payment.invoice.deal.leadId,
+                  userId: user!.userId,
+                  type: "FINANCE",
+                  description:
+                    status === "VERIFIED"
+                      ? "Payment verified"
+                      : "Payment rejected",
+                },
+              });
 
-    ]);
+              await tx.auditLog.create({
+                data: {
+                  entity: "Payment",
+                  entityId: payment.id,
+                  action: `${status}_${payment.invoice.invoiceNumber}`,
+                  userId: user!.userId,
+                },
+              });
+            }
 
-}
+            return updatedPayment;
+          },
+          {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+          },
+        );
+      } catch (error) {
+        const isSerializationConflict =
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2034";
 
-    return updatedPayment;
+        if (!isSerializationConflict || attempt >= 2) {
+          throw error;
+        }
+      }
+    }
   },
 
   async reject(
@@ -467,17 +370,13 @@ if (
     });
 
   if (!payment) {
-    throw new Error(
-      "Payment not found"
-    );
+    throw notFound("Payment not found");
   }
 
   if (
     payment.status !== "PENDING"
   ) {
-    throw new Error(
-      "Only pending payment can be rejected"
-    );
+    throw conflict("Only pending payment can be rejected");
   }
 
   const updated =
@@ -504,19 +403,24 @@ if (
   return updated;
 },
 
-  async list() {
-    return prisma.payment.findMany({
-      include: {
-        invoice: true,
+  async list(pagination: PaginationInput) {
+    const [items, total] = await Promise.all([
+      prisma.payment.findMany({
+        include: {
+          invoice: true,
+          verifier: true,
+          uploader: true,
+        },
+        orderBy: { createdAt: "desc" },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      prisma.payment.count(),
+    ]);
 
-        verifier: true,
-
-        uploader: true,
-      },
-
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+    return {
+      items,
+      pagination: paginationMeta(pagination, total),
+    };
   },
 };

@@ -14,6 +14,7 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 import { Input } from "@/components/ui/input";
 
 import {
@@ -31,6 +32,7 @@ import {
 
 import { useAuth } from "@/hooks/use-auth";
 import { useNotifications } from "@/hooks/use-notifications";
+import { useState } from "react";
 
 import {
   NotificationDropdown,
@@ -38,6 +40,7 @@ import {
 
 export function AppHeader() {
   const router = useRouter();
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const {
     user,
@@ -100,7 +103,7 @@ export function AppHeader() {
         "
       >
         <SidebarTrigger
-          className="md:hidden"
+          className="shrink-0"
         />
 
         <div
@@ -141,6 +144,7 @@ export function AppHeader() {
             <Button
               size="icon"
               variant="ghost"
+              aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
               className="
                 relative
                 h-9
@@ -184,7 +188,7 @@ export function AppHeader() {
           <DropdownMenuContent
             align="end"
             className="
-              w-[420px]
+              w-[min(420px,calc(100vw-1rem))]
               p-0
             "
           >
@@ -215,6 +219,7 @@ export function AppHeader() {
           >
             <Button
               variant="ghost"
+              aria-label={`Account menu for ${user?.name ?? "Guest"}`}
               className="
                 h-auto
                 gap-2
@@ -281,7 +286,10 @@ export function AppHeader() {
             <DropdownMenuSeparator />
 
             <DropdownMenuItem
-              onClick={handleLogout}
+              onSelect={(event) => {
+                event.preventDefault();
+                setLogoutOpen(true);
+              }}
               className="text-red-500"
             >
               <LogOut className="mr-2 h-4 w-4" />
@@ -290,6 +298,14 @@ export function AppHeader() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <ConfirmationAlertDialog
+        open={logoutOpen}
+        onOpenChange={setLogoutOpen}
+        title="Sign out of FECRM?"
+        description="You will need to sign in again to continue working in this workspace."
+        confirmLabel="Sign out"
+        onConfirm={handleLogout}
+      />
     </header>
   );
 }

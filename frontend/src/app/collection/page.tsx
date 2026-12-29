@@ -107,7 +107,7 @@ export default function CollectionPage() {
         />
 
         <CollectionRevenue
-          collections={collections}
+          isLoading={isLoading}
         />
 
         <CollectionTable

@@ -19,10 +19,6 @@ import {
 } from "@/features/deals/components/deal-header";
 
 import {
-  DealSummaryCard,
-} from "@/features/deals/components/deal-summary-card";
-
-import {
   TransactionItemTable,
 } from "@/features/deals/components/transaction-item-table";
 
@@ -159,9 +155,7 @@ export default function DealDetailPage() {
     <DashboardLayout>
 
       <div
-        className="
-          space-y-6
-        "
+        className="min-w-0 space-y-4 sm:space-y-6"
       >
 
         {/* HEADER */}
@@ -193,7 +187,9 @@ export default function DealDetailPage() {
         <div
           className="
             grid
-            gap-6
+            min-w-0
+            gap-4
+            sm:gap-6
             xl:grid-cols-3
           "
         >
@@ -202,7 +198,9 @@ export default function DealDetailPage() {
 
           <div
             className="
-              space-y-6
+              min-w-0
+              space-y-4
+              sm:space-y-6
               xl:col-span-2
             "
           >
@@ -217,7 +215,9 @@ export default function DealDetailPage() {
 
           <div
             className="
-              space-y-6
+              min-w-0
+              space-y-4
+              sm:space-y-6
             "
           >
 

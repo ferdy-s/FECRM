@@ -8,6 +8,7 @@ import {
   Drawer,
   DrawerContent,
   DrawerHeader,
+  DrawerDescription,
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
@@ -50,9 +51,9 @@ export function CreateLeadDrawer() {
 
       </DrawerTrigger>
 
-      <DrawerContent>
+      <DrawerContent className="h-[88dvh] max-h-[88dvh] p-0 sm:h-[90dvh] sm:max-h-[90dvh]">
 
-        <div className="mx-auto w-full max-w-5xl">
+        <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden rounded-t-2xl bg-background">
 
           <DrawerHeader>
 
@@ -62,9 +63,13 @@ export function CreateLeadDrawer() {
 
             </DrawerTitle>
 
+            <DrawerDescription>
+              Capture the contact, source, and owner so the sales team knows the next step.
+            </DrawerDescription>
+
           </DrawerHeader>
 
-          <div className="p-6">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6">
 
             <CreateLeadForm
               onSuccess={() => setOpen(false)}

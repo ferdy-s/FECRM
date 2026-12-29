@@ -39,11 +39,11 @@ export function useDownloadInvoice() {
       link.download =
         `invoice-${invoiceId}.pdf`;
 
+      document.body.appendChild(link);
       link.click();
+      link.remove();
 
-      URL.revokeObjectURL(
-        url,
-      );
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     },
 

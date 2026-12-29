@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 import {
   Card,
@@ -89,6 +90,7 @@ export function VerifyPaymentDialog({
     loading,
     setLoading,
   ] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   //////////////////////////////////////////////////////
   // SUBMIT
@@ -164,7 +166,7 @@ export function VerifyPaymentDialog({
   //////////////////////////////////////////////////////
 
   return (
-
+    <>
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
@@ -529,7 +531,7 @@ export function VerifyPaymentDialog({
               loading ||
               mutation.isPending
             }
-            onClick={onSubmit}
+            onClick={() => setConfirmOpen(true)}
           >
 
             {loading ||
@@ -576,6 +578,16 @@ export function VerifyPaymentDialog({
 
     </Dialog>
 
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title="Verify this payment?"
+      description={`Confirm receipt of ${currency(Number(payment.amount))}. This updates invoice and collection balances and records an audit event.`}
+      confirmLabel="Verify payment"
+      pending={loading || mutation.isPending}
+      onConfirm={onSubmit}
+    />
+    </>
   );
 
 }

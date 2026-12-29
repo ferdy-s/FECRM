@@ -27,6 +27,7 @@ import {
 import {
   Button,
 } from "@/components/ui/button";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 import {
   Card,
@@ -95,6 +96,7 @@ const queryClient =
     setLoading,
 
   ] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const currentPrice =
     Number(
@@ -171,7 +173,7 @@ const queryClient =
 }
 
       return (
-
+    <>
     <Dialog
 
       open={open}
@@ -444,7 +446,7 @@ const queryClient =
 
   variant="destructive"
 
-  onClick={onSubmit}
+  onClick={() => setConfirmOpen(true)}
 
   disabled={
 
@@ -499,7 +501,17 @@ const queryClient =
       </DialogContent>
 
         </Dialog>
-
+        <ConfirmationAlertDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title="Reject this negotiation?"
+          description="The requested price will not be applied. The original deal price stays in place, and the decision will be logged."
+          confirmLabel="Reject negotiation"
+          destructive
+          pending={loading || mutation.isPending}
+          onConfirm={onSubmit}
+        />
+        </>
   );
 
 }

@@ -4,7 +4,10 @@ export function requireRole(roles: string[]) {
       const user = (req as any).user;
 
       if (!roles.includes(user.role)) {
-        return Response.json({ error: "Forbidden" }, { status: 403 });
+        return Response.json(
+          { success: false, code: "FORBIDDEN", message: "Forbidden" },
+          { status: 403 },
+        );
       }
 
       return handler(req, ctx);

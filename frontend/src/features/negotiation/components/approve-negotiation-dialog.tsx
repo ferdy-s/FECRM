@@ -26,6 +26,7 @@ import {
 import {
   Button,
 } from "@/components/ui/button";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 import {
   Card,
@@ -91,6 +92,7 @@ export function ApproveNegotiationDialog({
     setLoading,
 
   ] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const currentPrice =
     Number(
@@ -167,8 +169,8 @@ export function ApproveNegotiationDialog({
   }
 
 }
-          return (
-
+      return (
+    <>
     <Dialog
 
       open={open}
@@ -421,7 +423,7 @@ export function ApproveNegotiationDialog({
 
   type="button"
 
-  onClick={onSubmit}
+  onClick={() => setConfirmOpen(true)}
 
   disabled={
 
@@ -477,7 +479,16 @@ export function ApproveNegotiationDialog({
       </DialogContent>
 
     </Dialog>
-
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title="Approve this negotiation?"
+      description={`The approved unit price will become ${currency(requestedPrice)} and update the deal total. An activity and audit record will be created.`}
+      confirmLabel="Approve negotiation"
+      pending={loading || mutation.isPending}
+      onConfirm={onSubmit}
+    />
+    </>
   );
 
 }

@@ -20,6 +20,7 @@ import {
 import {
   Button,
 } from "@/components/ui/button";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 import {
   Label,
 } from "@/components/ui/label";
@@ -77,6 +78,7 @@ export function RejectPaymentDialog({
     loading,
     setLoading,
   ] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const [
     reason,
@@ -119,6 +121,7 @@ export function RejectPaymentDialog({
   }
 
     return (
+    <>
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
@@ -270,7 +273,7 @@ export function RejectPaymentDialog({
           <Button
             type="button"
             variant="destructive"
-            onClick={onSubmit}
+            onClick={() => setConfirmOpen(true)}
             disabled={
               loading ||
               mutation.isPending ||
@@ -293,5 +296,16 @@ export function RejectPaymentDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title="Reject this payment?"
+      description={`Reject ${currency(Number(payment.amount))}? The payment will remain unverified. Your reason will be stored in the audit trail.`}
+      confirmLabel="Reject payment"
+      destructive
+      pending={loading || mutation.isPending}
+      onConfirm={onSubmit}
+    />
+    </>
   );
 }

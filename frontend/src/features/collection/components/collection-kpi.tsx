@@ -59,7 +59,7 @@ export function CollectionKPI({
       <Card>
         <CardContent className="p-6">
           <p className="text-sm text-muted-foreground">
-            Total Invoice
+            Open Invoices
           </p>
 
           <h3 className="mt-2 text-3xl font-bold">
@@ -71,7 +71,7 @@ export function CollectionKPI({
       <Card>
         <CardContent className="p-6">
           <p className="text-sm text-muted-foreground">
-            Total Amount
+            Open Invoice Amount
           </p>
 
           <h3 className="mt-2 text-2xl font-bold">
@@ -85,7 +85,7 @@ export function CollectionKPI({
       <Card>
         <CardContent className="p-6">
           <p className="text-sm text-muted-foreground">
-            Outstanding
+            Open Balance
           </p>
 
           <h3 className="mt-2 text-2xl font-bold">

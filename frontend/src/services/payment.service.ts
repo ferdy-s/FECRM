@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, getAllPages } from "./api";
 
 import type { Payment } from "@/types/payment";
 
@@ -71,11 +71,7 @@ async getPayment(
   //////////////////////////////////////////////////////
 
   async getPayments(): Promise<Payment[]> {
-    const response = await api.get(
-      "/payments",
-    );
-
-    return response.data.data;
+    return getAllPages<Payment>("/payments");
   },
 
   //////////////////////////////////////////////////////

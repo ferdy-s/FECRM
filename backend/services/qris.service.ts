@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { snap } from "@/lib/midtrans";
+import { badRequest, conflict, notFound } from "@/lib/app-error";
 
 export const qrisService = {
 
@@ -23,9 +24,7 @@ export const qrisService = {
       });
 
     if (!invoice) {
-      throw new Error(
-        "Invoice not found"
-      );
+      throw notFound("Invoice not found");
     }
 
 
@@ -37,9 +36,7 @@ export const qrisService = {
       invoice.paymentMethod !==
       "QRIS_MIDTRANS"
     ) {
-      throw new Error(
-        "Invoice is not configured for QRIS"
-      );
+      throw badRequest("Invoice is not configured for QRIS");
     }
 
     //////////////////////////////////////////////////
@@ -52,9 +49,7 @@ export const qrisService = {
       invoice.paymentType ===
         "TERMIN"
     ) {
-      throw new Error(
-        "Master termin invoice cannot be paid"
-      );
+      throw badRequest("Master termin invoice cannot be paid");
     }
 
     //////////////////////////////////////////////////
@@ -65,9 +60,7 @@ export const qrisService = {
       invoice.status ===
       "PAID"
     ) {
-      throw new Error(
-        "Invoice already paid"
-      );
+      throw conflict("Invoice already paid");
     }
 
     //////////////////////////////////////////////////
@@ -96,9 +89,7 @@ if (
   !grossAmount ||
   grossAmount <= 0
 ) {
-  throw new Error(
-    "Invalid invoice amount"
-  );
+  throw badRequest("Invalid invoice amount");
 }
 
 const transaction =

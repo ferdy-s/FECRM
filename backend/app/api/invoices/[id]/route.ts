@@ -8,7 +8,7 @@ import { requireRole } from "@/middlewares/role.middleware";
 
 export const POST = withError(
   requireAuth(
-    requireRole(["ADMIN", "FINANCE"])(async (
+    requireRole(["ADMIN", "FINANCE", "SALES"])(async (
       req: Request
     ) => {
 
@@ -28,11 +28,9 @@ export const POST = withError(
 );
 
 export const GET = withError(
-  requireAuth(async () => {
-
-    const invoices =
-      await invoiceService.list();
-
-    return success(invoices);
+  requireAuth(async (_req: Request, context: { params: Promise<{ id: string }> }) => {
+    const { id } = await context.params;
+    const invoice = await invoiceService.detail(id);
+    return success(invoice);
   })
 );

@@ -1,4 +1,8 @@
 import { prisma } from "@/lib/prisma";
+import {
+  paginationMeta,
+  type PaginationInput,
+} from "@/lib/pagination";
 import { activityService } from "./activity.service";
 import { dealCommercialService }
 from "./deal-commercial.service";
@@ -83,54 +87,66 @@ outstandingAmount: 0,
     return deal;
   },
 
-  async list(user: any) {
+  async list(
+    user: { userId: string; role: string },
+    pagination: PaginationInput,
+  ) {
+    const where =
+      user.role === "ADMIN" ||
+      user.role === "MANAGER" ||
+      user.role === "FINANCE"
+        ? undefined
+        : { assignedTo: user.userId };
 
-  const where =
-    user.role === "ADMIN" ||
-    user.role === "MANAGER" ||
-    user.role === "FINANCE"
-      ? {}
-      : {
-          assignedTo: user.userId,
-        };
+    const [items, total] = await Promise.all([
+      prisma.deal.findMany({
+        where,
+        include: {
+          lead: true,
+          items: true,
+        },
+        orderBy: { createdAt: "desc" },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      prisma.deal.count({ where }),
+    ]);
 
-  return prisma.deal.findMany({
-
-    where,
-
-    include:{
-
-      lead:true,
-
-      items:true,
-
-    },
-
-    orderBy:{
-      createdAt:"desc",
-    },
-
-  });
+    return {
+      items,
+      pagination: paginationMeta(pagination, total),
+    };
 
 },
 
-  async listInvoiceable() {
-  return prisma.deal.findMany({
-    where: {
-      status: "WON",
-      invoices: {
-        none: {},
-      },
-    },
-    include: {
-      lead: true,
-      items: true,
-      invoices: true,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+  async listInvoiceable(
+    pagination: PaginationInput,
+    user: { userId: string; role: string },
+  ) {
+    const where = {
+      status: "WON" as const,
+      invoices: { none: {} },
+      ...(user.role === "SALES" ? { assignedTo: user.userId } : {}),
+    };
+    const [items, total] = await Promise.all([
+      prisma.deal.findMany({
+        where,
+        include: {
+          lead: true,
+          items: true,
+          invoices: true,
+        },
+        orderBy: { createdAt: "desc" },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      prisma.deal.count({ where }),
+    ]);
+
+    return {
+      items,
+      pagination: paginationMeta(pagination, total),
+    };
 },
 
   async updateStatus(

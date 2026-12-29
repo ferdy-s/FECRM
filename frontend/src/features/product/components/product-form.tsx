@@ -20,6 +20,7 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface ProductFormProps {
   defaultValues?: Partial<ProductSchema>;
@@ -64,18 +65,24 @@ export function ProductForm({
         onSubmit={form.handleSubmit(handleSubmit)}
         className="space-y-6"
       >
+        <Card size="sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base">Product information</CardTitle>
+            <CardDescription>Define the catalog name and standard unit price used in deals.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 pt-0 sm:grid-cols-2 sm:gap-5">
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
             <FormItem>
               <FormLabel>
-                Nama Produk
+                  Product name
               </FormLabel>
 
               <FormControl>
                 <Input
-                  placeholder="Masukkan nama produk"
+                  placeholder="e.g. FECRM Enterprise License"
                   disabled={loading}
                   {...field}
                 />
@@ -92,7 +99,7 @@ export function ProductForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>
-                Harga
+                  Unit price
               </FormLabel>
 
               <FormControl>
@@ -115,7 +122,10 @@ export function ProductForm({
           )}
         />
 
-        <div className="flex justify-end">
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-end border-t pt-4">
           <Button
             type="submit"
             disabled={loading}

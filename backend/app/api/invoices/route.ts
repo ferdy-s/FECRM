@@ -5,10 +5,11 @@ import { success } from "@/lib/response";
 import { withError } from "@/middlewares/error.middleware";
 import { requireAuth } from "@/middlewares/auth.middleware";
 import { requireRole } from "@/middlewares/role.middleware";
+import { parsePagination } from "@/lib/pagination";
 
 export const POST = withError(
   requireAuth(
-    requireRole(["FINANCE"])(async (
+    requireRole(["ADMIN", "FINANCE", "SALES"])(async (
       req: Request
     ) => {
 
@@ -28,11 +29,8 @@ export const POST = withError(
 );
 
 export const GET = withError(
-  requireAuth(async () => {
-
-    const invoices =
-      await invoiceService.list();
-
-    return success(invoices);
+  requireAuth(async (req: Request) => {
+    const result = await invoiceService.list(parsePagination(req));
+    return success(result.items, 200, result.pagination);
   })
 );

@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   Calendar,
   Building2,
   User,
-  CircleDollarSign,
   UserCog,
 } from "lucide-react";
 
@@ -16,10 +17,7 @@ import type {
   Deal,
 } from "@/types/deal";
 
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 import {
   Select,
@@ -54,29 +52,12 @@ import {
 } from "@/components/ui/button";
 
 import {
-  DealStatusBadge,
-} from "./deal-status-badge";
-
-import {
   CollectionStatusBadge,
 } from "./collection-status-badge";
-import { StatusBadge } from "@/components/common/status-badge";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 interface Props {
   deal: Deal;
-}
-
-function formatCurrency(
-  value: number,
-) {
-  return new Intl.NumberFormat(
-    "id-ID",
-    {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    },
-  ).format(value);
 }
 
 function formatDate(
@@ -95,6 +76,7 @@ function formatDate(
 export function DealHeader({
   deal,
 }: Props) {
+  const [pendingStatus, setPendingStatus] = useState<DealStatus | null>(null);
 
   const isDealLocked =
   deal.status === "WON" ||
@@ -127,13 +109,18 @@ const canMoveToLost =
     return;
   }
 
-  updateStatusMutation.mutate(
+  setPendingStatus(status);
+}
+
+  function confirmStatusChange() {
+    if (!pendingStatus) return;
+    updateStatusMutation.mutate(
 
     {
 
       dealId: deal.id,
 
-      status,
+      status: pendingStatus,
 
     },
 
@@ -144,6 +131,7 @@ const canMoveToLost =
         toast.success(
           "Deal status updated",
         );
+        setPendingStatus(null);
 
       },
 
@@ -157,16 +145,18 @@ const canMoveToLost =
 
     },
 
-  );
-
-}
+    );
+  }
 
   return (
 
 
+      <>
+      <Card className="min-w-0 overflow-hidden">
       <CardContent
         className="
-          p-6
+          p-4
+          sm:p-6
         "
       >
 
@@ -273,7 +263,7 @@ const canMoveToLost =
             mt-8
             grid
             gap-5
-            md:grid-cols-2
+            sm:grid-cols-2
             xl:grid-cols-4
           "
         >
@@ -440,6 +430,21 @@ LOST
         </div>
 
       </CardContent>
+      </Card>
+      <ConfirmationAlertDialog
+        open={pendingStatus !== null}
+        onOpenChange={(open) => { if (!open) setPendingStatus(null); }}
+        title={`Change deal status to ${pendingStatus ?? ""}?`}
+        description={pendingStatus === "WON"
+          ? "This marks the deal as won and makes it eligible for invoicing. Confirm the deal value and items are final."
+          : pendingStatus === "LOST"
+            ? "This closes the deal as lost and stops its active sales workflow."
+            : `Move this deal to ${pendingStatus ?? "the selected stage"} and update its pipeline stage.`}
+        confirmLabel="Update deal status"
+        pending={updateStatusMutation.isPending}
+        onConfirm={confirmStatusChange}
+      />
+      </>
 
   );
 
@@ -497,10 +502,7 @@ function InfoItem({
       </p>
 
       <div
-        className="
-          mt-1
-          font-semibold
-        "
+          className="mt-1 break-words font-semibold"
       >
         {value}
       </div>

@@ -7,6 +7,7 @@ import {
 import {
   collectionService,
 } from "./collection.service";
+import { summarizeFinancialInvoices } from "@/lib/finance-math";
 
 export const dashboardService = {
   async financeDashboard() {
@@ -17,10 +18,6 @@ export const dashboardService = {
     const kpi =
       await collectionService
         .financeKpi();
-
-    const overdueInvoices =
-      await collectionService
-        .worklist();
 
     const recentActivities =
   await prisma.activity.findMany({
@@ -38,13 +35,6 @@ const notifications =
     take: 10,
   });
 
-    const overdueDeals =
-      new Set(
-        overdueInvoices.map(
-          (item) => item.company
-        )
-      ).size;
-
    return {
   receivable:
     collection.totalReceivable,
@@ -61,10 +51,9 @@ const notifications =
   collectionRate:
     collection.collectionRate,
 
-  overdueInvoices:
-    overdueInvoices.length,
+  overdueInvoices: collection.overdueInvoices,
 
-  overdueDeals,
+  overdueDeals: collection.overdueDeals,
 
   aging:
     collection.aging,
@@ -240,6 +229,7 @@ async salesDashboard(
       where: {
         assignedTo: userId,
       },
+      include: { invoices: true },
     });
 
   const totalDeals =
@@ -253,25 +243,9 @@ async salesDashboard(
       0
     );
 
-  const collectedRevenue =
-    deals.reduce(
-      (sum, deal) =>
-        sum +
-        Number(
-          deal.collectedAmount
-        ),
-      0
-    );
-
-  const outstandingRevenue =
-    deals.reduce(
-      (sum, deal) =>
-        sum +
-        Number(
-          deal.outstandingAmount
-        ),
-      0
-    );
+  const finance = summarizeFinancialInvoices(
+    deals.flatMap((deal) => deal.invoices),
+  );
 
   return {
 
@@ -296,9 +270,9 @@ async salesDashboard(
 
       pipelineValue,
 
-      collectedRevenue,
+      collectedRevenue: finance.totalCollected,
 
-      outstandingRevenue,
+      outstandingRevenue: finance.totalOutstanding,
     },
   };
 },

@@ -18,7 +18,7 @@ export interface Collection {
     | "TERMIN";
 
 paymentType:
-    | "FULL_PAYMENT"
+    | "FULL"
     | "TERMIN";
 
 paidAmount: number;
@@ -26,7 +26,7 @@ paidAmount: number;
   company: string;
   customer: string;
 
-  dueDate: string;
+  dueDate: string | null;
 
   status: CollectionStatus;
 

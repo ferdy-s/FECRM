@@ -1,34 +1,42 @@
-import { NextRequest, NextResponse } from "next/server";
+import { error, success } from "@/lib/response";
+import { requireAuth } from "@/middlewares/auth.middleware";
+import { withError } from "@/middlewares/error.middleware";
 import { userService } from "@/services/user.service";
+import { parsePagination } from "@/lib/pagination";
 
-export async function GET(
-  request: NextRequest
-) {
+type AuthenticatedRequest = Request & {
+  user: {
+    userId: string;
+    role: string;
+  };
+};
 
-  const { searchParams } =
-    new URL(request.url);
+export const GET = withError(
+  requireAuth(async (request: Request) => {
+    const req = request as AuthenticatedRequest;
+    const { searchParams } = new URL(req.url);
+    const pagination = parsePagination(req);
 
-  const role =
-    searchParams.get("role");
+    // Sales and Marketing only need a list of active sales owners for
+    // lead assignment. Do not expose the full user directory to these roles.
+    if (req.user.role === "SALES" || req.user.role === "MARKETING") {
+      const result = await userService.listSalesOptions(
+        searchParams.get("search") ?? undefined,
+        pagination,
+      );
+      return success(result.items, 200, result.pagination);
+    }
 
-  const isActive =
-    searchParams.get("isActive");
+    if (!["ADMIN", "FINANCE", "MANAGER"].includes(req.user.role)) {
+      return error("Forbidden", 403);
+    }
 
-  const search =
-    searchParams.get("search");
+    const result = await userService.list({
+      role: searchParams.get("role"),
+      isActive: searchParams.get("isActive"),
+      search: searchParams.get("search"),
+    }, pagination);
 
-  const users =
-    await userService.list({
-
-      role,
-      isActive,
-      search,
-
-    });
-
-  return NextResponse.json({
-    success: true,
-    data: users,
-  });
-
-}
+    return success(result.items, 200, result.pagination);
+  }),
+);

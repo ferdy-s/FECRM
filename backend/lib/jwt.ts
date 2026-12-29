@@ -4,6 +4,7 @@ import { env } from "@/config/env";
 type JwtPayload = {
   userId: string;
   role: string;
+  tokenVersion: number;
 };
 
 export function signJwt(payload: JwtPayload) {

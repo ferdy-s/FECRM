@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { z } from "zod";
 
@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
   useForm,
+  useWatch,
 } from "react-hook-form";
 
 import {
@@ -23,7 +24,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 
 import {
@@ -61,6 +61,7 @@ import type {
   Deal,
   TransactionItem,
 } from "@/types/deal";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 const schema = z.object({
 
@@ -143,6 +144,7 @@ export function RequestNegotiationDialog({
   onOpenChange,
 
 }: Props) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const mutation =
   useRequestNegotiation();
@@ -176,11 +178,11 @@ const form =
 
   });
 
-  const requestedPrice =
-Number(
-  form.watch(
-    "requestedPrice",
-  ) ?? 0,
+const requestedPrice = Number(
+  useWatch({
+    control: form.control,
+    name: "requestedPrice",
+  }) ?? 0,
 );
 
 const currentPrice =
@@ -314,7 +316,7 @@ const currentPrice =
 }
 
   return (
-
+    <>
     <Dialog
   open={open}
   onOpenChange={onOpenChange}
@@ -359,9 +361,7 @@ const currentPrice =
         <Form {...form}>
 
           <form
-            onSubmit={form.handleSubmit(
-              onSubmit,
-            )}
+            onSubmit={form.handleSubmit(() => setConfirmOpen(true))}
             className="space-y-6"
           >
             <div
@@ -636,5 +636,15 @@ const currentPrice =
       </DialogContent>
 
     </Dialog>
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title="Submit this negotiation request?"
+      description={`Request ${currency(Number(form.getValues("requestedPrice")))} for ${scope === "ITEM" ? item?.itemName ?? "the selected item" : "the deal total"}. A manager will review the requested change.`}
+      confirmLabel="Submit request"
+      pending={mutation.isPending}
+      onConfirm={() => form.handleSubmit(onSubmit)()}
+    />
+    </>
   )
 };

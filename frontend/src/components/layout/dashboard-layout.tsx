@@ -54,6 +54,7 @@ export function DashboardLayout({
       <SidebarInset
 
         className="
+          min-w-0
           min-h-screen
           bg-muted/30
         "
@@ -84,6 +85,7 @@ export function DashboardLayout({
 
       <main
   className="
+    min-w-0
     flex-1
     overflow-auto
     bg-muted/20
@@ -92,9 +94,17 @@ export function DashboardLayout({
 
   <div
     className="
+      mx-auto
       w-full
+      max-w-[1800px]
+      min-w-0
       space-y-6
-      p-6
+      px-3
+      py-4
+      sm:px-4
+      sm:py-5
+      lg:px-6
+      lg:py-6
     "
   >
 

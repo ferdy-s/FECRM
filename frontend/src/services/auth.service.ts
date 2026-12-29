@@ -19,7 +19,23 @@ export const authService = {
     );
 
     if (!response.ok) {
-      throw new Error("Login failed");
+      const body = await response.json().catch(() => null) as {
+        message?: string;
+      } | null;
+
+      if (response.status === 401) {
+        throw new Error(
+          "Email/password salah, akun tidak aktif, atau akun belum memiliki credential.",
+        );
+      }
+
+      if (response.status >= 500) {
+        throw new Error(
+          "Backend/database bermasalah. Periksa log terminal backend.",
+        );
+      }
+
+      throw new Error(body?.message ?? `Login gagal (HTTP ${response.status}).`);
     }
 
     return response.json();

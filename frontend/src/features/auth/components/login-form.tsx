@@ -8,6 +8,7 @@ import { useAuthStore } from "@/stores/auth-store";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export function LoginForm() {
 
@@ -93,10 +94,13 @@ export function LoginForm() {
           );
       }
 
-    } catch {
-
+    } catch (err) {
       setError(
-        "Wrong Email or password"
+        err instanceof TypeError
+          ? "Backend tidak terjangkau. Pastikan backend berjalan di port 3000."
+          : err instanceof Error
+            ? err.message
+            : "Login gagal karena error yang tidak diketahui.",
       );
 
     } finally {
@@ -110,43 +114,52 @@ export function LoginForm() {
 
     <form
       onSubmit={handleSubmit}
-      className="
-        space-y-4
-      "
+      className="space-y-5"
     >
 
-      <Input
-        type="email"
-        placeholder="Email"
-        value={email}
-        onChange={(e) =>
-          setEmail(
-            e.target.value
-          )
-        }
-      />
+      <div className="space-y-2">
+        <Label htmlFor="login-email">Work email</Label>
+        <Input
+          id="login-email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          placeholder="name@company.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          disabled={loading}
+          className="h-11"
+        />
+      </div>
 
-      <Input
-        type="password"
-        placeholder="Password"
-        value={password}
-        onChange={(e) =>
-          setPassword(
-            e.target.value
-          )
-        }
-      />
+      <div className="space-y-2">
+        <Label htmlFor="login-password">Password</Label>
+        <Input
+          id="login-password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          placeholder="Enter your password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          disabled={loading}
+          className="h-11"
+        />
+      </div>
 
       {error && (
-        <p className="text-sm text-red-500">
+        <p role="alert" aria-live="polite" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
 
       <Button
         type="submit"
-        className="w-full"
+        className="h-11 w-full"
         disabled={loading}
+        aria-busy={loading}
       >
         {loading
           ? "Signing In..."

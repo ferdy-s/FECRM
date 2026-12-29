@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 
 import { invoiceService } from "@/services/invoice.service";
+import { queryKeys } from "@/lib/query-keys";
 
 export function useCreateInvoice() {
   const queryClient =
@@ -15,10 +16,17 @@ export function useCreateInvoice() {
     mutationFn:
       invoiceService.createInvoice,
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["invoices"],
-      });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["invoices"] }),
+        queryClient.invalidateQueries({ queryKey: ["invoiceable-deals"] }),
+        queryClient.invalidateQueries({ queryKey: ["deals"] }),
+        queryClient.invalidateQueries({ queryKey: ["deal"] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.report.financeKPI }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.report.collectionDashboard }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.report.collectionReport }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.report.aging }),
+      ]);
     },
   });
 }

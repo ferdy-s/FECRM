@@ -5,11 +5,17 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/stores/auth-store";
 
 import { CreateInvoiceSheet } from "./create-invoice-sheet";
 
 export function CreateInvoiceButton() {
   const [open, setOpen] = useState(false);
+  const role = useAuthStore((state) => state.user?.role);
+
+  if (role !== "ADMIN" && role !== "FINANCE" && role !== "SALES") {
+    return null;
+  }
 
   return (
     <>

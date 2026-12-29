@@ -126,6 +126,7 @@ model Auth {
   userId       String    @unique
   passwordHash String
   refreshToken String?
+  tokenVersion Int       @default(0)
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
 
@@ -329,7 +330,7 @@ model Invoice {
 
   parentInvoiceId String?
 
-  invoiceNumber String?
+  invoiceNumber String? @unique
 
   invoiceKind InvoiceKind
 
@@ -425,7 +426,7 @@ model Payment {
 
   paidAt DateTime?
 
-  midtransTransactionId String?
+  midtransTransactionId String? @unique
 
   gatewayResponse Json?
 
@@ -448,6 +449,13 @@ model Payment {
   @@index([createdAt])
 
   @@map("payments")
+}
+
+model InvoiceSequence {
+  year         Int @id
+  nextSequence Int @default(0)
+
+  @@map("invoice_sequences")
 }
 
 //////////////////////////////////////////////////

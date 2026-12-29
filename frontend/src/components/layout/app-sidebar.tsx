@@ -64,6 +64,7 @@ export function AppSidebar() {
   className="
     border-r
     bg-background
+    text-sidebar-foreground
   "
 
 >
@@ -73,6 +74,8 @@ export function AppSidebar() {
     border-b
     px-4
     py-5
+    group-data-[collapsible=icon]:px-1
+    group-data-[collapsible=icon]:py-3
   "
 >
 
@@ -96,16 +99,22 @@ export function AppSidebar() {
           text-xl
           font-bold
           tracking-tight
+          group-data-[collapsible=icon]:hidden
         "
       >
         FECRM
       </h1>
+
+      <span className="hidden text-lg font-bold group-data-[collapsible=icon]:inline" aria-hidden="true">
+        F
+      </span>
 
       <p
         className="
           truncate
           text-xs
           text-muted-foreground
+          group-data-[collapsible=icon]:hidden
         "
       >
         Future Enterprise CRM
@@ -122,6 +131,7 @@ export function AppSidebar() {
         text-[10px]
         font-semibold
         text-white
+        group-data-[collapsible=icon]:hidden
       "
     >
       Online
@@ -191,11 +201,13 @@ export function AppSidebar() {
 
     hover:text-accent-foreground
 
-    data-[active=true]:bg-primary
+    data-[active=true]:bg-sidebar-accent
 
     data-[active=true]:font-semibold
 
-    data-[active=true]:text-primary-foreground
+    data-[active=true]:text-sidebar-accent-foreground
+
+    data-[active=true]:shadow-sm
 
   "
 
@@ -204,6 +216,7 @@ export function AppSidebar() {
                               href={
                                 item.href
                               }
+                              aria-current={isActive ? "page" : undefined}
                             >
                              <Icon
 
@@ -253,6 +266,7 @@ export function AppSidebar() {
       flex
       items-center
       gap-3
+      group-data-[collapsible=icon]:justify-center
     "
   >
 
@@ -283,7 +297,7 @@ export function AppSidebar() {
 
     </div>
 
-  <div className="min-w-0 space-y-0.5">
+  <div className="min-w-0 space-y-0.5 group-data-[collapsible=icon]:hidden">
 
   <p className="truncate text-sm font-semibold">
     {user?.name ?? "-"}

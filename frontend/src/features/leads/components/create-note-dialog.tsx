@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 import { Plus } from "lucide-react";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 interface Props {
   onCreate: (
@@ -36,6 +37,7 @@ export function CreateNoteDialog({
 
   const [open, setOpen] =
     useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   function handleSubmit() {
 
@@ -46,18 +48,13 @@ export function CreateNoteDialog({
       return;
     }
 
-    onCreate(
-      note.trim(),
-    );
-
-    setNote("");
-
-    setOpen(false);
+    setConfirmOpen(true);
 
   }
 
   return (
 
+    <>
     <Dialog
       open={open}
       onOpenChange={(value) => {
@@ -150,6 +147,20 @@ export function CreateNoteDialog({
       </DialogContent>
 
     </Dialog>
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title="Save this note?"
+      description="Add this note to the negotiation history so everyone with access to the lead can review the context."
+      confirmLabel="Save note"
+      pending={loading}
+      onConfirm={() => {
+        onCreate(note.trim());
+        setNote("");
+        setOpen(false);
+      }}
+    />
+    </>
 
   );
 

@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import axios from "axios";
 
 import { useCreateInvoice } from "@/hooks/use-create-invoice";
 
@@ -17,7 +18,6 @@ import {
 import {
   CalendarIcon,
   Plus,
-    Trash2,
 } from "lucide-react";
 
 import {
@@ -37,6 +37,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Button,
 } from "@/components/ui/button";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 import {
   Input,
@@ -100,6 +101,7 @@ function currency(
 export function CreateInvoiceForm({
   onSuccess,
 }: CreateInvoiceFormProps) {
+const [confirmOpen, setConfirmOpen] = useState(false);
 const form = useForm<CreateInvoiceFormValues>({
   resolver: zodResolver(createInvoiceSchema),
   defaultValues: {
@@ -208,26 +210,33 @@ const onSubmit = async (
     });
 
     onSuccess?.();
-  } catch {
-    toast.error("Failed to create invoice.");
+  } catch (error) {
+    const message = axios.isAxiosError(error)
+      ? error.response?.data?.message ?? error.message
+      : error instanceof Error
+        ? error.message
+        : "Failed to create invoice.";
+    toast.error(message);
+    return false;
   }
 };
   return (
     <Form {...form}>
       <form
         onSubmit={handleSubmit(
-          onSubmit,
+          () => setConfirmOpen(true),
         )}
         className="space-y-6"
       >
-        <Card>
-  <CardHeader>
+        <Card size="sm">
+  <CardHeader className="pb-4">
     <CardTitle>
-      Deal Information
+      1. Select a deal
     </CardTitle>
+    <CardDescription>Choose a won deal with an outstanding balance. The invoice amount comes from the deal value.</CardDescription>
   </CardHeader>
 
-  <CardContent className="grid gap-6 xl:grid-cols-12">
+  <CardContent className="grid min-w-0 gap-5 pt-0">
 
     <FormField
       control={control}
@@ -243,7 +252,7 @@ const onSubmit = async (
             onValueChange={field.onChange}
           >
             <FormControl>
-              <SelectTrigger>
+            <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select Deal" />
               </SelectTrigger>
             </FormControl>
@@ -288,14 +297,15 @@ const onSubmit = async (
   </CardContent>
 </Card>
 
-<Card>
-  <CardHeader>
+<Card size="sm">
+  <CardHeader className="pb-4">
     <CardTitle>
-      Payment Information
+      2. Configure payment
     </CardTitle>
+    <CardDescription>Select full payment or divide the amount into scheduled installments.</CardDescription>
   </CardHeader>
 
-  <CardContent className="grid gap-6 lg:grid-cols-2">
+  <CardContent className="grid min-w-0 gap-5 pt-0 lg:grid-cols-2">
 
     <FormField
       control={control}
@@ -312,7 +322,7 @@ const onSubmit = async (
             onValueChange={field.onChange}
           >
             <FormControl>
-              <SelectTrigger>
+            <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
             </FormControl>
@@ -352,7 +362,7 @@ const onSubmit = async (
             onValueChange={field.onChange}
           >
             <FormControl>
-              <SelectTrigger>
+            <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
             </FormControl>
@@ -380,11 +390,11 @@ const onSubmit = async (
    {paymentType === "TERMIN" && (
   <>
     {fields.map((item, index) => (
-      <Card
+      <Card size="sm"
         key={item.id}
-        className="border-dashed"
+        className="border-dashed lg:col-span-2"
       >
-        <CardContent className="grid gap-5 pt-6 md:grid-cols-2">
+        <CardContent className="grid min-w-0 grid-cols-1 gap-4 pt-0 sm:grid-cols-2 sm:gap-5">
           <FormField
             control={control}
             name={`terms.${index}.percent`}
@@ -429,7 +439,7 @@ const onSubmit = async (
                       type="button"
                       variant="outline"
                       className={cn(
-                        "justify-start text-left font-normal",
+                        "w-full justify-start text-left font-normal",
                         !field.value &&
                           "text-muted-foreground",
                       )}
@@ -491,6 +501,7 @@ const onSubmit = async (
     <Button
       type="button"
       variant="outline"
+      className="w-full sm:w-auto lg:col-span-2"
       onClick={() =>
         append({
           percent: 0,
@@ -573,9 +584,9 @@ const onSubmit = async (
 </Card>
 
 <Separator />
-<div className="sticky bottom-0 flex items-center justify-between rounded-lg border bg-background p-4 shadow-sm">
+<div className="flex flex-col gap-4 rounded-xl border bg-muted/20 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
 
-    <Card>
+    <Card size="sm">
   <CardHeader>
     <CardTitle>
       Payment Summary
@@ -665,7 +676,7 @@ const onSubmit = async (
 
 </Card>
 
-  <div className="flex items-center gap-3">
+  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
 
     <Button
       type="button"
@@ -701,6 +712,17 @@ createInvoice.isPending
 
 </div>
 
+<ConfirmationAlertDialog
+  open={confirmOpen}
+  onOpenChange={setConfirmOpen}
+  title="Create this invoice?"
+  description={selectedDeal
+    ? `${selectedDeal.lead?.company ?? "Selected deal"} · ${paymentType === "TERMIN" ? "Installment payment" : "Full payment"} · ${currency(selectedDeal.value)}. This will create the invoice and its payment schedule.`
+    : "Review the invoice details before creating it."}
+  confirmLabel="Create invoice"
+  pending={createInvoice.isPending || isSubmitting}
+  onConfirm={() => onSubmit(form.getValues())}
+  />
 </form>
 
 </Form>

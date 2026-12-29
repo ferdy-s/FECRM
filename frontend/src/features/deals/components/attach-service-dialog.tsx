@@ -16,6 +16,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -43,6 +44,7 @@ import {
 import {
   useAttachService,
 } from "@/hooks/use-attach-service";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 interface Props {
 
@@ -58,6 +60,7 @@ export function AttachServiceDialog({
 
   const [open, setOpen] =
     useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const [quantity, setQuantity] =
     useState(1);
@@ -101,7 +104,12 @@ export function AttachServiceDialog({
       return;
     }
 
-    attachMutation.mutate(
+    setConfirmOpen(true);
+  }
+
+  async function confirmAttach() {
+    try {
+      await attachMutation.mutateAsync(
 
       {
 
@@ -113,26 +121,19 @@ export function AttachServiceDialog({
 
       },
 
-      {
-
-        onSuccess() {
-
-          setOpen(false);
-
-          setSelected([]);
-
-          setQuantity(1);
-
-        },
-
-      },
-
-    );
-
+      );
+      setOpen(false);
+      setSelected([]);
+      setQuantity(1);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   return (
 
+    <>
     <Dialog
       open={open}
       onOpenChange={setOpen}
@@ -159,9 +160,7 @@ export function AttachServiceDialog({
       </DialogTrigger>
 
       <DialogContent
-        className="
-          max-w-xl
-        "
+        className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] sm:max-w-xl"
       >
 
         <DialogHeader>
@@ -171,6 +170,7 @@ export function AttachServiceDialog({
             Attach Service
 
           </DialogTitle>
+          <DialogDescription>Choose the service lines and quantity to add to this deal.</DialogDescription>
 
         </DialogHeader>
 
@@ -267,6 +267,7 @@ export function AttachServiceDialog({
 
                       <div
                         className="
+                          min-w-0
                           flex-1
                         "
                       >
@@ -333,6 +334,16 @@ export function AttachServiceDialog({
       </DialogContent>
 
     </Dialog>
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title="Add selected services to this deal?"
+      description={`${selected.length} service${selected.length === 1 ? "" : "s"} will be added at quantity ${quantity}. This updates the deal subtotal and total.`}
+      confirmLabel="Add services"
+      pending={attachMutation.isPending}
+      onConfirm={confirmAttach}
+    />
+    </>
 
   );
 

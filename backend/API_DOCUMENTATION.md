@@ -43,6 +43,24 @@ Authorization: Bearer <token>
 }
 ```
 
+List endpoints `GET /leads`, `GET /deals`, `GET /deals/invoiceable`,
+`GET /invoices`, `GET /payments`, and `GET /users` accept `page` and `limit`
+query parameters. `page` starts at 1; `limit` defaults to 100 and cannot exceed
+100. Responses retain an array in `data` and include pagination metadata:
+
+```json
+{
+  "success": true,
+  "data": [],
+  "pagination": {
+    "page": 1,
+    "pageSize": 100,
+    "total": 0,
+    "totalPages": 0
+  }
+}
+```
+
 ---
 
 # Standard Error Response
@@ -50,6 +68,7 @@ Authorization: Bearer <token>
 ```json
 {
   "success": false,
+  "code": "BAD_REQUEST",
   "message": "Error message"
 }
 ```

@@ -67,6 +67,22 @@ export const midtransWebhookService = {
       });
 
     if (existingPayment) {
+      // A prior callback may have created the payment but failed while applying
+      // the invoice update. Resume a pending record instead of treating it as
+      // a completed duplicate; verified/rejected records remain idempotent.
+      if (existingPayment.status === "PENDING") {
+        await paymentService.verify(
+          existingPayment.id,
+          "VERIFIED",
+          null,
+          true,
+        );
+
+        return {
+          recovered: true,
+        };
+      }
+
       return {
         duplicated: true,
       };

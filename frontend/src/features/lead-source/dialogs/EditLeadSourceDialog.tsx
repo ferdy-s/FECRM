@@ -63,7 +63,7 @@ export function EditLeadSourceDialog({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             Edit Lead Source

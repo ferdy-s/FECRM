@@ -36,6 +36,17 @@ interface ResetPasswordDialogProps {
   user: User | null;
 }
 
+function generateTemporaryPassword(length = 20) {
+  const characters =
+    "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$";
+  const random = new Uint32Array(length);
+  crypto.getRandomValues(random);
+
+  return Array.from(random, (value) =>
+    characters[value % characters.length],
+  ).join("");
+}
+
 export function ResetPasswordDialog({
   open,
   onOpenChange,
@@ -58,12 +69,10 @@ export function ResetPasswordDialog({
 
   async function handleReset() {
     try {
-      const result =
-        await mutation.mutateAsync(id);
+      const temporaryPassword = generateTemporaryPassword();
 
-      setPassword(
-        result.temporaryPassword,
-      );
+      await mutation.mutateAsync({ id, newPassword: temporaryPassword });
+      setPassword(temporaryPassword);
 
       toast.success(
         "Password has been reset successfully.",

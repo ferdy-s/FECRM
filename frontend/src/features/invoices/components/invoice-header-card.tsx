@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import {
   Calendar,
   CreditCard,
@@ -30,6 +28,7 @@ import {
 import {
   useGenerateQris,
 } from "@/hooks/use-generate-qris";
+import { useDownloadInvoice } from "@/hooks/use-download-invoice";
 
 interface Props {
   invoice: Invoice;
@@ -60,29 +59,32 @@ export function InvoiceHeaderCard({
 
   const generateQris =
     useGenerateQris();
+  const downloadPdf = useDownloadInvoice();
 
   return (
 
     <Card>
 
-      <CardContent className="p-6">
+      <CardContent className="min-w-0 p-4 sm:p-6">
 
         <div
           className="
             flex
             flex-col
             gap-6
-            xl:flex-row
+            sm:flex-row
             xl:items-center
             xl:justify-between
           "
         >
 
-          <div>
+          <div className="min-w-0">
 
             <h1
               className="
-                text-3xl
+                break-all
+                text-2xl
+                sm:text-3xl
                 font-bold
                 tracking-tight
               "
@@ -97,22 +99,15 @@ export function InvoiceHeaderCard({
           </div>
 
           <div
-            className="
-              flex
-              flex-wrap
-              gap-3
-            "
+            className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:gap-3"
           >
 
             <Button
-              asChild
               variant="outline"
+              className="w-full sm:w-auto"
+              disabled={downloadPdf.isPending}
+              onClick={() => downloadPdf.mutate(invoice.id)}
             >
-
-              <Link
-  href={`${process.env.NEXT_PUBLIC_API_URL}/api/invoices/${invoice.id}/pdf`}
-  target="_blank"
->
 
                 <FileText
                   className="
@@ -122,9 +117,7 @@ export function InvoiceHeaderCard({
                   "
                 />
 
-                View Invoice PDF
-
-              </Link>
+                {downloadPdf.isPending ? "Preparing PDF..." : "Download Invoice PDF"}
 
             </Button>
 
@@ -145,6 +138,7 @@ export function InvoiceHeaderCard({
               ) && (
 
                 <Button
+                  className="w-full sm:w-auto"
                   onClick={() =>
                     generateQris.mutate(
                       invoice.id,
@@ -181,7 +175,7 @@ export function InvoiceHeaderCard({
           className="
             grid
             gap-6
-            md:grid-cols-2
+            sm:grid-cols-2
             xl:grid-cols-4
           "
         >

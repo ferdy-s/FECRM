@@ -66,14 +66,14 @@ export default function InvoiceDetailPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-4 sm:space-y-6">
         {/* Header */}
         <InvoiceHeaderCard
           invoice={invoice}
         />
 
         {/* Customer + Deal */}
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid min-w-0 gap-4 sm:gap-6 xl:grid-cols-2">
           <InvoiceCustomerCard
             invoice={invoice}
           />
@@ -83,15 +83,11 @@ export default function InvoiceDetailPage() {
           />
         </div>
 
-        {/* Financial */}
-        <InvoiceFinancialSummary
-          invoice={invoice}
-        />
-
-        {/* Payment Progress */}
-        <InvoicePaymentProgress
-          invoice={invoice}
-        />
+        {/* Financial and collection status */}
+        <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]" aria-label="Invoice financial and collection status">
+          <InvoiceFinancialSummary invoice={invoice} />
+          <InvoicePaymentProgress invoice={invoice} />
+        </section>
 
         {/* Items */}
         <InvoiceItemsTable

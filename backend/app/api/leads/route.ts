@@ -3,6 +3,7 @@ import { success } from "@/lib/response";
 import { withError } from "@/middlewares/error.middleware";
 import { requireAuth } from "@/middlewares/auth.middleware";
 import { requireRole } from "@/middlewares/role.middleware";
+import { parsePagination } from "@/lib/pagination";
 
 
 
@@ -25,7 +26,7 @@ export const POST = withError(
 export const GET = withError(
   requireAuth(async (req: Request) => {
     const user = (req as any).user;
-    const data = await leadService.list(user);
-    return success(data);
+    const result = await leadService.list(user, parsePagination(req));
+    return success(result.items, 200, result.pagination);
   })
 );

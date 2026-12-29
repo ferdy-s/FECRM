@@ -32,15 +32,27 @@ export function AuthProvider({
         "fecrm_user"
       );
 
-    if (
-      token &&
-      user
-    ) {
-      restoreAuth(
-        token,
-        JSON.parse(user)
-      );
+    if (!token || !user) return;
+
+    try {
+      const parsedUser = JSON.parse(user);
+
+      if (
+        parsedUser &&
+        typeof parsedUser.id === "string" &&
+        typeof parsedUser.name === "string" &&
+        typeof parsedUser.email === "string" &&
+        typeof parsedUser.role === "string"
+      ) {
+        restoreAuth(token, parsedUser);
+        return;
+      }
+    } catch {
+      // Ignore malformed local session data and let the user sign in again.
     }
+
+    localStorage.removeItem("fecrm_token");
+    localStorage.removeItem("fecrm_user");
 
   }, [restoreAuth]);
 

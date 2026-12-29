@@ -3,6 +3,7 @@
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -23,11 +24,14 @@ export function ServiceDialog({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             Create Service
           </DialogTitle>
+          <DialogDescription>
+            Add a service to the catalog. It will be available when building a deal.
+          </DialogDescription>
         </DialogHeader>
 
         <ServiceForm

@@ -33,10 +33,8 @@ export function useResetPassword() {
 
   return useMutation({
 
-    mutationFn: (
-      id: string,
-    ) =>
-      userService.resetPassword(id),
+    mutationFn: (input: { id: string; newPassword: string }) =>
+      userService.resetPassword(input.id, input.newPassword),
 
   });
 

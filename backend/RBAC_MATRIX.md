@@ -154,7 +154,7 @@ Setiap pengguna hanya dapat mengakses data dan tindakan sesuai tanggung jawab bi
 | ----------------- | --------- | ----- | ----- | ------- | ------- |
 | Invoice List      | R         | R     | R     | R       | R       |
 | Invoice Detail    | R         | R     | R     | R       | R       |
-| Create Invoice    | X         | X     | C     | C       | X       |
+| Create Invoice    | X         | C*    | C     | C       | X       |
 | Generate PDF      | R         | R     | R     | R       | R       |
 | Breakdown Invoice | R         | R     | R     | R       | R       |
 
@@ -249,3 +249,6 @@ Setiap pengguna hanya dapat mengakses data dan tindakan sesuai tanggung jawab bi
 6. Marketing tidak dapat membuat Invoice.
 7. Sales tidak dapat melakukan Payment Verification.
 8. Admin bertanggung jawab terhadap konfigurasi sistem dan master data.
+9. Sales hanya dapat membuat invoice untuk deal WON yang ditugaskan kepadanya.
+
+`*` Sales dapat membuat invoice hanya untuk deal yang ditugaskan kepadanya.

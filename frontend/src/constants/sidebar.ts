@@ -12,7 +12,6 @@ import {
   Activity,
   Package,
   Wrench,
-  ShieldCheck,
   Database,
   ClipboardList,
 } from "lucide-react";
@@ -165,6 +164,9 @@ export const sidebarSections: SidebarSection[] = [
         icon: FileText,
         roles: [
           Role.ADMIN,
+          Role.MANAGER,
+          Role.MARKETING,
+          Role.SALES,
           Role.FINANCE,
         ],
       },

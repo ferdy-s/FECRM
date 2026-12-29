@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, getAllPages } from "./api";
 
 import type {
   User,
@@ -20,15 +20,7 @@ export const userService = {
     },
   ): Promise<User[]> {
 
-    const response =
-      await api.get(
-        "/users",
-        {
-          params,
-        },
-      );
-
-    return response.data.data;
+    return getAllPages<User>("/users", params);
 
   },
 
@@ -74,18 +66,10 @@ async deleteUser(
 
   async getSalesUsers(): Promise<User[]> {
 
-    const response =
-      await api.get(
-        "/users",
-        {
-          params: {
-            role: "SALES",
-            isActive: true,
-          },
-        },
-      );
-
-    return response.data.data;
+    return getAllPages<User>("/users", {
+      role: "SALES",
+      isActive: true,
+    });
 
   },
 
@@ -95,6 +79,7 @@ async deleteUser(
 
   async resetPassword(
     id: string,
+    newPassword: string,
   ): Promise<
     ResetPasswordResponse["data"]
   > {
@@ -104,6 +89,7 @@ async deleteUser(
         ResetPasswordResponse
       >(
         `/users/${id}/reset-password`,
+        { newPassword },
       );
 
     return response.data.data;

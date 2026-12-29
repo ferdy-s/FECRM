@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
@@ -16,6 +16,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 import {
   createLeadSourceSchema,
@@ -43,6 +44,7 @@ export function LeadSourceForm({
   isSubmitting = false,
   submitLabel = "Save",
 }: LeadSourceFormProps) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const form =
     useForm<CreateLeadSourceSchema>({
       resolver: zodResolver(
@@ -72,11 +74,10 @@ export function LeadSourceForm({
     };
 
   return (
+    <>
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(
-          handleSubmit
-        )}
+        onSubmit={form.handleSubmit(() => setConfirmOpen(true))}
         className="space-y-6"
       >
         <FormField
@@ -106,10 +107,11 @@ export function LeadSourceForm({
           )}
         />
 
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-col-reverse justify-end gap-2 border-t pt-4 sm:flex-row">
           <Button
             type="button"
             variant="outline"
+            className="w-full sm:w-auto"
             disabled={
               isSubmitting
             }
@@ -122,6 +124,7 @@ export function LeadSourceForm({
 
           <Button
             type="submit"
+            className="w-full sm:w-auto"
             disabled={
               isSubmitting
             }
@@ -135,5 +138,15 @@ export function LeadSourceForm({
         </div>
       </form>
     </Form>
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title={`${submitLabel} this lead source?`}
+      description={`${form.getValues("name") || "This lead source"} will be ${submitLabel.toLowerCase()}d and available for lead attribution.`}
+      confirmLabel={submitLabel}
+      pending={isSubmitting}
+      onConfirm={() => form.handleSubmit(handleSubmit)()}
+    />
+    </>
   );
 }

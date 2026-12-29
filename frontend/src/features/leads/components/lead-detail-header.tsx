@@ -92,19 +92,6 @@ import {
   AvatarFallback,
 } from "@/components/ui/avatar";
 
-function formatCurrency(
-  value: number
-) {
-  return new Intl.NumberFormat(
-    "id-ID",
-    {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }
-  ).format(value);
-}
-
 function statusVariant(
   status: string
 ) {
@@ -258,12 +245,13 @@ const [template, setTemplate] =
   );
 
   return (
-      <CardContent className="p-6">
+      <CardContent className="min-w-0 p-4 sm:p-6">
         <div
             className="
       grid
-      gap-8
-      xl:grid-cols-[1fr_380px]
+      gap-5
+      lg:grid-cols-[minmax(0,1fr)_minmax(260px,320px)]
+      xl:gap-8
       items-start
           "
         >
@@ -307,8 +295,12 @@ const [template, setTemplate] =
         "
       >
         <h1
-          className="
-            text-4xl
+      className="
+        min-w-0
+        break-words
+        text-2xl
+        sm:text-3xl
+        xl:text-4xl
             font-bold
             tracking-tight
             pt-3
@@ -332,7 +324,7 @@ const [template, setTemplate] =
 
   {/* INFORMATION */}
 
- <CardContent>
+  <div className="min-w-0">
 
   <div
     className="
@@ -380,7 +372,7 @@ const [template, setTemplate] =
 
   </div>
 
-</CardContent>
+</div>
   
 </div>
 
@@ -414,9 +406,10 @@ const [template, setTemplate] =
     "
   />
 
-  <h3
-    className="
-      text-base
+        <h3
+          className="
+      text-sm
+      sm:text-base
       font-semibold
       tracking-wide
     "
@@ -446,7 +439,7 @@ const [template, setTemplate] =
 
          <SheetContent
   side="right"
-  className="sm:max-w-[850px]"
+  className="w-[min(850px,100vw)] max-w-full overflow-y-auto"
 >
   <SheetHeader>
     <SheetTitle>
@@ -466,7 +459,8 @@ const [template, setTemplate] =
       className="
         rounded-2xl
         bg-muted/70
-        p-7
+        p-4
+        sm:p-6
       "
     >
       <div className="flex items-center justify-between">
@@ -489,7 +483,7 @@ const [template, setTemplate] =
         className="
           mt-4
           grid
-          grid-cols-2
+          grid-cols-1
           gap-4
         "
       >
@@ -511,8 +505,9 @@ const [template, setTemplate] =
 
     <div
       className="
-        rounded-2x9
-        p-8
+        rounded-xl
+        p-4
+        sm:p-6
       "
     >
       <h4
@@ -529,6 +524,8 @@ const [template, setTemplate] =
       <div className="space-y-3">
         <Input
    value={company}
+  placeholder="Company name"
+  aria-label="Company name"
   disabled={isConverted}
   onChange={(e) =>
     setCompany(
@@ -539,6 +536,8 @@ const [template, setTemplate] =
 
         <Input
   value={contactName}
+  placeholder="Contact name"
+  aria-label="Contact name"
   disabled={isConverted}
   onChange={(e) =>
     setContactName(
@@ -549,6 +548,9 @@ const [template, setTemplate] =
 
         <Input
   value={email}
+  type="email"
+  placeholder="Email address"
+  aria-label="Email address"
   disabled={isConverted}
   onChange={(e) =>
     setEmail(
@@ -558,6 +560,8 @@ const [template, setTemplate] =
 />
 <Input
   value={phone}
+  placeholder="Phone number"
+  aria-label="Phone number"
   disabled={isConverted}
   onChange={(e) =>
     setPhone(
@@ -569,18 +573,14 @@ const [template, setTemplate] =
       <div
     className="
       grid
-      grid-cols-2
-      gap-6
+      grid-cols-1
+      gap-4
+      sm:grid-cols-2
     "
   >
     <div className="space-y-2">
 
-  <Label
-    className="
-      pt-2
-    "
-  >
-  </Label>
+  <Label>Lead source</Label>
 
   <Select
    value={sourceId}
@@ -620,14 +620,7 @@ const [template, setTemplate] =
 
 </div>
     <div className="space-y-2">
-      <Label
-        className="
-          text-sm
-          font-medium
-          pt-2
-        "
-      >
-      </Label>
+      <Label>Status</Label>
 
     <Select
   value={status}
@@ -682,7 +675,8 @@ const [template, setTemplate] =
 <Button
   size="lg"
   className="
-    min-w-[320px]
+  w-full
+  sm:min-w-[320px]
     rounded-xl
     shadow-sm
   "
@@ -805,7 +799,7 @@ const [template, setTemplate] =
 
         <SheetContent
           side="right"
-          className="w-[720px] sm:max-w-[720px]"
+          className="w-[min(720px,100vw)] max-w-full overflow-y-auto px-4 sm:px-6"
         >
           <SheetHeader>
             <SheetTitle>
@@ -1043,8 +1037,11 @@ FECRM Sales Team`
   <SheetContent
     side="right"
     className="
-      sm:max-w-[720px]
+      w-[min(720px,100vw)]
+      max-w-full
       overflow-y-auto
+      px-4
+      sm:px-6
     "
   >
     <SheetHeader className="pb-6">
@@ -1206,87 +1203,4 @@ e.target.value
         </div>
       </CardContent>
   );
-}
-
-interface InfoCardProps {
-  icon: React.ReactNode;
-  title: string;
-  value?: string | null;
-}
-
-function InfoCard({
-  icon,
-  title,
-  value,
-}: InfoCardProps) {
-
-  return (
-
-    <div
-      className="
-        rounded-4x2
-        border
-        p-5
-        transition
-        hover:border-primary/40
-        hover:shadow-sm
-      "
-    >
-
-      <div
-        className="
-          flex
-          items-start
-          gap-4
-        "
-      >
-
-        <div
-          className="
-            flex
-            h-10
-            w-10
-            items-center
-            justify-center
-            rounded-lg
-            bg-primary/10
-            text-primary
-            shrink-0
-          "
-        >
-          {icon}
-        </div>
-
-        <div className="min-w-0 flex-1">
-
-          <p
-            className="
-              text-xs
-              uppercase
-              tracking-wide
-              text-muted-foreground
-            "
-          >
-            {title}
-          </p>
-
-          <p
-            className="
-              mt-1
-              truncate
-              text-sm
-              font-semibold
-            "
-          >
-            {value || "-"}
-          </p>
-
-        </div>
-
-      </div>
-
-    </div>
-
-  );
-
 }

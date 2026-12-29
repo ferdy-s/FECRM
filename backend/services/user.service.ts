@@ -1,17 +1,20 @@
 import { prisma } from "@/lib/prisma";
+import { UserRole, type Prisma } from "@prisma/client";
 import { hashPassword } from "@/utils/hash";
 import { validateRequired } from "@/utils/validator";
 import { generateTemporaryPassword } from "@/utils/password";
+import { badRequest, conflict, notFound } from "@/lib/app-error";
+import {
+  paginationMeta,
+  type PaginatedResult,
+  type PaginationInput,
+} from "@/lib/pagination";
 
-function generateTempPassword(length = 8) {
-  const chars =
-    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  let password = "";
-  for (let i = 0; i < length; i++) {
-    password += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return password;
-}
+type UserListFilters = {
+  role?: string | null;
+  isActive?: string | null;
+  search?: string | null;
+};
 
 export const userService = {
   async invite(data: {
@@ -32,10 +35,10 @@ export const userService = {
     });
 
     if (existing) {
-      throw new Error("Email already exists");
+      throw conflict("Email already exists");
     }
 
-    const tempPassword = generateTempPassword();
+    const tempPassword = generateTemporaryPassword();
     const passwordHash = await hashPassword(tempPassword);
 
     const user = await prisma.user.create({
@@ -74,9 +77,7 @@ export const userService = {
     });
 
   if (!user) {
-    throw new Error(
-      "User not found"
-    );
+    throw notFound("User not found");
   }
 
   return user;
@@ -97,37 +98,35 @@ async update(
     });
 
   if (!existing) {
-    throw new Error(
-      "User not found"
-    );
+    throw notFound("User not found");
   }
 
-  return prisma.user.update({
+  const nextRole = data.role ?? existing.role;
+  const nextIsActive = data.isActive ?? existing.isActive;
+  const mustRevokeSessions =
+    nextRole !== existing.role || nextIsActive !== existing.isActive;
 
-    where: {
-      id,
-    },
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id },
+      data: {
+        name: data.name ?? existing.name,
+        email: data.email ?? existing.email,
+        role: nextRole,
+        isActive: nextIsActive,
+        deletedAt:
+          data.isActive === true ? null : existing.deletedAt,
+      },
+    });
 
-    data: {
+    if (mustRevokeSessions) {
+      await tx.auth.updateMany({
+        where: { userId: id },
+        data: { tokenVersion: { increment: 1 } },
+      });
+    }
 
-      name:
-        data.name ??
-        existing.name,
-
-      email:
-        data.email ??
-        existing.email,
-
-      role:
-        data.role ??
-        existing.role,
-
-      isActive:
-        data.isActive ??
-        existing.isActive,
-
-    },
-
+    return updated;
   });
 },
 
@@ -143,30 +142,32 @@ async delete(id: string) {
     });
 
   if (!existing) {
-    throw new Error(
-      "User not found"
-    );
+    throw notFound("User not found");
   }
 
-  return prisma.user.update({
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id },
+      data: {
+        isActive: false,
+        deletedAt: new Date(),
+      },
+    });
 
-    where: {
-      id,
-    },
+    await tx.auth.updateMany({
+      where: { userId: id },
+      data: { tokenVersion: { increment: 1 } },
+    });
 
-    data: {
-
-      isActive: false,
-
-      deletedAt:
-        new Date(),
-
-    },
-
+    return updated;
   });
 },
 
-async resetPassword(id: string) {
+async resetPassword(id: string, newPassword: string) {
+
+  if (newPassword.length < 12) {
+    throw badRequest("Password must be at least 12 characters");
+  }
 
   const user =
     await prisma.user.findUnique({
@@ -183,26 +184,19 @@ async resetPassword(id: string) {
 
   if (!user) {
 
-    throw new Error(
-      "User not found"
-    );
+    throw notFound("User not found");
 
   }
 
   if (!user.auth) {
 
-    throw new Error(
-      "Authentication data not found"
-    );
+    throw notFound("Authentication data not found");
 
   }
 
-  const temporaryPassword =
-    generateTemporaryPassword();
-
   const passwordHash =
     await hashPassword(
-      temporaryPassword
+      newPassword
     );
 
   await prisma.auth.update({
@@ -213,6 +207,9 @@ async resetPassword(id: string) {
 
     data: {
       passwordHash,
+      tokenVersion: {
+        increment: 1,
+      },
     },
 
   });
@@ -230,8 +227,6 @@ async resetPassword(id: string) {
       role: user.role,
 
     },
-
-    temporaryPassword,
 
   };
 
@@ -294,12 +289,26 @@ async statistics(id: string) {
   };
 },
 
-async list(filters?: any) {
+async list(
+  filters: UserListFilters,
+  pagination: PaginationInput,
+): Promise<PaginatedResult<{
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  createdAt: Date;
+  deletedAt: Date | null;
+}>> {
 
-  const where: any = {};
+  const where: Prisma.UserWhereInput = {};
 
   if (filters?.role) {
-    where.role = filters.role;
+    if (!Object.values(UserRole).includes(filters.role as UserRole)) {
+      throw badRequest("Invalid user role filter");
+    }
+    where.role = filters.role as UserRole;
   }
 
   if (filters?.isActive) {
@@ -330,20 +339,57 @@ async list(filters?: any) {
     ];
   }
 
-  return prisma.user.findMany({
+  const [items, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      include: { auth: false },
+      orderBy: { createdAt: "desc" },
+      skip: pagination.skip,
+      take: pagination.take,
+    }),
+    prisma.user.count({ where }),
+  ]);
 
-    where,
+  return {
+    items,
+    pagination: paginationMeta(pagination, total),
+  };
+},
 
-    include: {
-      auth: false,
-    },
+async listSalesOptions(
+  search: string | undefined,
+  pagination: PaginationInput,
+): Promise<PaginatedResult<{ id: string; name: string }>> {
+  const where = {
+      role: "SALES",
+      isActive: true,
+      deletedAt: null,
+      ...(search
+        ? {
+            name: {
+              contains: search,
+              mode: "insensitive" as const,
+            },
+          }
+        : {}),
+  } as const;
 
-    orderBy: {
-      createdAt: "desc",
-    },
+  const [items, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+      skip: pagination.skip,
+      take: pagination.take,
+    }),
+    prisma.user.count({ where }),
+  ]);
 
-  });
-}
+  return {
+    items,
+    pagination: paginationMeta(pagination, total),
+  };
+},
 
 };
 

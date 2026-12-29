@@ -43,6 +43,14 @@ export function DashboardGreeting() {
       ? "Good Afternoon"
       : "Good Evening";
 
+  const journeyByRole: Record<string, string> = {
+    ADMIN: "Monitor workspace health, access controls, and cross-team activity.",
+    MANAGER: "Review pipeline performance, unblock negotiations, and track team execution.",
+    MARKETING: "Capture and qualify leads, then hand sales-ready opportunities to the team.",
+    SALES: "Qualify leads, progress deals, and create invoices after a deal is won.",
+    FINANCE: "Issue invoices, verify incoming payments, then follow collections through to settlement.",
+  };
+
  const actions = dashboardActions.filter(
   (action) =>
     user &&
@@ -131,9 +139,7 @@ export function DashboardGreeting() {
           "
         >
 
-          Welcome back.
-
-          Heres whats happening across your workspace today.
+          {journeyByRole[user?.role ?? ""] ?? "Welcome back. Review your workspace and continue with the next priority."}
 
         </p>
 
@@ -214,7 +220,7 @@ export function DashboardGreeting() {
           <DropdownMenuContent
             align="end"
             className="
-              w-80
+              w-[min(20rem,calc(100vw-1.5rem))]
             "
           >
 

@@ -10,7 +10,6 @@ import {
 
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-import { Separator } from "@/components/ui/separator";
 
 import { CreateInvoiceForm } from "./create-invoice-form";
 
@@ -28,40 +27,22 @@ export function CreateInvoiceSheet({
       open={open}
       onOpenChange={onOpenChange}
     >
-     <SheetContent
-    side="bottom"
-   className="
-h-[92vh]
-w-full
-rounded-t-2xl
-p-0
-overflow-hidden
-"
->
-        <SheetHeader className="
-        px-8
-        py-6
-        border-b
-        bg-background
-    ">
+      <SheetContent
+        side="right"
+        className="h-dvh w-full max-w-full gap-0 overflow-hidden p-0 sm:w-[min(900px,calc(100vw-2rem))] sm:max-w-none"
+      >
+        <SheetHeader className="shrink-0 border-b bg-background px-4 py-4 pr-14 sm:px-6 sm:py-5">
           <SheetTitle>
             Create Invoice
           </SheetTitle>
 
           <SheetDescription>
-            Create a new invoice for an existing
-            deal.
+            Select a won deal, set payment terms, and review the balance before issuing the invoice.
           </SheetDescription>
         </SheetHeader>
 
-        <Separator />
-
-<ScrollArea
-    className="
-        h-[calc(72vh-50px)]
-    "
->
-          <div className="p-6">
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="mx-auto w-full max-w-5xl p-4 sm:p-6">
             <CreateInvoiceForm
               onSuccess={() =>
                 onOpenChange(false)

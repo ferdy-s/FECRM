@@ -1,4 +1,8 @@
 import { prisma } from "@/lib/prisma";
+import {
+  paginationMeta,
+  type PaginationInput,
+} from "@/lib/pagination";
 import { activityService } from "./activity.service";
 
 export const leadService = {
@@ -472,49 +476,35 @@ if (
     return lead;
   },
 
-  async list(user: any) {
-
-  //////////////////////////////////////////////////
-  // ADMIN / MANAGER / MARKETING
-  //////////////////////////////////////////////////
-
-  if (
-    user.role === "ADMIN" ||
-    user.role === "MANAGER" ||
-    user.role === "MARKETING"
+  async list(
+    user: { userId: string; role: string },
+    pagination: PaginationInput,
   ) {
+    const where =
+      user.role === "ADMIN" ||
+      user.role === "MANAGER" ||
+      user.role === "MARKETING"
+        ? undefined
+        : { assignedTo: user.userId };
 
-    return prisma.lead.findMany({
-      include: {
-        assignee: true,
-        source: true,
-      },
+    const [items, total] = await Promise.all([
+      prisma.lead.findMany({
+        where,
+        include: {
+          assignee: true,
+          source: true,
+        },
+        orderBy: { createdAt: "desc" },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      prisma.lead.count({ where }),
+    ]);
 
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-
-  }
-
-  //////////////////////////////////////////////////
-  // SALES
-  //////////////////////////////////////////////////
-
-  return prisma.lead.findMany({
-    where: {
-      assignedTo: user.userId,
-    },
-
-    include: {
-      assignee: true,
-      source: true,
-    },
-
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+    return {
+      items,
+      pagination: paginationMeta(pagination, total),
+    };
 },
 
  async timeline(leadId: string) {

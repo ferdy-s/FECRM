@@ -1,66 +1,52 @@
-import { success } from "@/lib/response";
-import { withError } from "@/middlewares/error.middleware";
+import { error, success } from "@/lib/response";
 import { requireAuth } from "@/middlewares/auth.middleware";
+import { requireRole } from "@/middlewares/role.middleware";
+import { withError } from "@/middlewares/error.middleware";
 import { userService } from "@/services/user.service";
 
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+type AuthenticatedRequest = Request & {
+  user: {
+    userId: string;
+    role: string;
+  };
+};
+
 export const GET = withError(
-  requireAuth(
-    async (
-      req: Request,
-      { params }: any
-    ) => {
+  requireAuth(async (request: Request, context: RouteContext) => {
+    const req = request as AuthenticatedRequest;
+    const { id } = await context.params;
+    const canViewAnyUser = ["ADMIN", "FINANCE", "MANAGER"].includes(
+      req.user.role,
+    );
 
-     const { id } =
-  await params;
-
-const result =
-  await userService.detail(id);
-
-      return success(result);
+    if (!canViewAnyUser && req.user.userId !== id) {
+      return error("Forbidden", 403);
     }
-  )
+
+    return success(await userService.detail(id));
+  }),
 );
 
 export const PUT = withError(
   requireAuth(
-    async (
-      req: Request,
-      { params }: any
-    ) => {
-
-      const { id } =
-        await params;
-
-      const body =
-        await req.json();
-
-      const result =
-        await userService.update(
-          id,
-          body
-        );
-
-      return success(result);
-    }
-  )
+    requireRole(["ADMIN"])(async (request: Request, context: RouteContext) => {
+      const { id } = await context.params;
+      const body = await request.json();
+      return success(await userService.update(id, body));
+    }),
+  ),
 );
 
 export const DELETE = withError(
   requireAuth(
-    async (
-      req: Request,
-      { params }: any
-    ) => {
-
-      const { id } =
-  await params;
-
-await userService.delete(id);
-
-      return success({
-        message:
-          "User deleted successfully",
-      });
-    }
-  )
+    requireRole(["ADMIN"])(async (_request: Request, context: RouteContext) => {
+      const { id } = await context.params;
+      await userService.delete(id);
+      return success({ message: "User disabled successfully" });
+    }),
+  ),
 );

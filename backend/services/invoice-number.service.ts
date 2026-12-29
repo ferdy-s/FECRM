@@ -1,58 +1,19 @@
-import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 
 export const invoiceNumberService = {
+  async generateMasterInvoiceNumber(tx: Prisma.TransactionClient) {
+    const year = new Date().getFullYear();
+    const sequence = await tx.invoiceSequence.upsert({
+      where: { year },
+      create: { year, nextSequence: 1 },
+      update: { nextSequence: { increment: 1 } },
+      select: { nextSequence: true },
+    });
 
-  async generateMasterInvoiceNumber() {
-
-    const year =
-      new Date().getFullYear();
-
-    const prefix =
-      `INV-${year}`;
-
-    const latestInvoice =
-      await prisma.invoice.findFirst({
-        where: {
-          invoiceKind: "MASTER",
-
-          invoiceNumber: {
-            startsWith: prefix,
-          },
-        },
-
-        orderBy: {
-          invoiceNumber: "desc",
-        },
-      });
-
-    let nextSequence = 1;
-
-    if (
-      latestInvoice?.invoiceNumber
-    ) {
-
-      const parts =
-        latestInvoice.invoiceNumber.split(
-          "-"
-        );
-
-      const currentSequence =
-        Number(parts[2]);
-
-      nextSequence =
-        currentSequence + 1;
-    }
-
-    return `${prefix}-${String(
-      nextSequence
-    ).padStart(4, "0")}`;
+    return `INV-${year}-${String(sequence.nextSequence).padStart(4, "0")}`;
   },
 
-  generateTerminInvoiceNumber(
-    masterInvoiceNumber: string,
-    index: number
-  ) {
-
+  generateTerminInvoiceNumber(masterInvoiceNumber: string, index: number) {
     return `${masterInvoiceNumber}-T${index}`;
   },
 };

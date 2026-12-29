@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { z } from "zod";
 
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { toast } from "sonner";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 import {
   useUploadPayment,
@@ -107,6 +108,7 @@ export function UploadPaymentDialog({
   onOpenChange,
 
 }: Props) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const uploadMutation =
     useUploadPayment();
@@ -212,7 +214,7 @@ export function UploadPaymentDialog({
     );
 
   return (
-
+    <>
     <Dialog
 
       open={open}
@@ -224,9 +226,7 @@ export function UploadPaymentDialog({
     >
 
       <DialogContent
-        className="
-          max-w-2xl
-        "
+        className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] overflow-y-auto sm:max-w-2xl"
       >
 
         <DialogHeader>
@@ -239,7 +239,7 @@ export function UploadPaymentDialog({
 
           <DialogDescription>
 
-            Upload payment proof for the selected invoice.
+            Record a payment against this invoice. The finance team can verify the proof before balances update.
 
           </DialogDescription>
 
@@ -250,9 +250,7 @@ export function UploadPaymentDialog({
         >
 
           <form
-            onSubmit={form.handleSubmit(
-              onSubmit,
-            )}
+            onSubmit={form.handleSubmit(() => setConfirmOpen(true))}
             className="
               space-y-6
             "
@@ -644,6 +642,16 @@ export function UploadPaymentDialog({
       </DialogContent>
 
     </Dialog>
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title="Submit this payment proof?"
+      description={`Submit a payment of ${amountLabel} against invoice ${invoice.invoiceNumber ?? "selected invoice"}. The amount will be recorded for finance review.`}
+      confirmLabel="Submit payment proof"
+      pending={uploadMutation.isPending}
+      onConfirm={() => onSubmit(form.getValues())}
+    />
+    </>
 
   );
 

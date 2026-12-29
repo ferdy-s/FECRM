@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { comparePassword } from "@/utils/hash";
 import { signJwt } from "@/lib/jwt";
+import { unauthorized } from "@/lib/app-error";
 
 export const authService = {
   async login(
@@ -14,10 +15,8 @@ export const authService = {
         include: { auth: true },
       });
 
-    if (!user || !user.auth) {
-      throw new Error(
-        "Invalid credentials"
-      );
+    if (!user || !user.auth || !user.isActive || user.deletedAt) {
+      throw unauthorized("Invalid credentials");
     }
 
     const isValid =
@@ -27,14 +26,18 @@ export const authService = {
       );
 
     if (!isValid) {
-      throw new Error(
-        "Invalid credentials"
-      );
+      throw unauthorized("Invalid credentials");
     }
+
+    await prisma.auth.update({
+      where: { userId: user.id },
+      data: { lastLoginAt: new Date() },
+    });
 
     const token = signJwt({
       userId: user.id,
       role: user.role,
+      tokenVersion: user.auth.tokenVersion,
     });
 
     return {

@@ -4,6 +4,7 @@ import { success } from "@/lib/response";
 import { withError } from "@/middlewares/error.middleware";
 import { requireAuth } from "@/middlewares/auth.middleware";
 import { requireRole } from "@/middlewares/role.middleware";
+import { parsePagination } from "@/lib/pagination";
 
 // CREATE DEAL
 export const POST = withError(
@@ -31,10 +32,10 @@ export const GET = withError(
     const user =
       (req as any).user;
 
-    const deals =
-      await dealService.list(user);
+    const result =
+      await dealService.list(user, parsePagination(req));
 
-    return success(deals);
+    return success(result.items, 200, result.pagination);
 
   })
 );

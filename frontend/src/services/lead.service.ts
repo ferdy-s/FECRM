@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, getAllPages } from "./api";
 
 import type {
   Lead,
@@ -25,11 +25,7 @@ export const leadService = {
   //////////////////////////////////////////////////////
 
   async getLeads(): Promise<Lead[]> {
-
-    const response =
-      await api.get("/leads");
-
-    return response.data.data;
+    return getAllPages<Lead>("/leads");
 
   },
 

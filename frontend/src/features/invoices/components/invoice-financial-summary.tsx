@@ -54,7 +54,8 @@ className="
 grid
 gap-4
 
-md:grid-cols-3
+sm:grid-cols-2
+xl:grid-cols-3
 "
 >
 
@@ -74,7 +75,9 @@ Total Invoice
 
 <p
 className="
-text-3xl
+whitespace-nowrap
+text-xl
+sm:text-2xl
 font-bold
 "
 >
@@ -105,7 +108,9 @@ Collected
 
 <p
 className="
-text-3xl
+whitespace-nowrap
+text-xl
+sm:text-2xl
 font-bold
 text-green-600
 "
@@ -137,7 +142,9 @@ Outstanding
 
 <p
 className="
-text-3xl
+whitespace-nowrap
+text-xl
+sm:text-2xl
 font-bold
 text-red-600
 "

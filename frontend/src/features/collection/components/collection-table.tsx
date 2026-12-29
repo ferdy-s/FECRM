@@ -47,8 +47,10 @@ function formatCurrency(
 }
 
 function formatDate(
-  value: string
+  value: string | null
 ) {
+  if (!value) return "-";
+
   return new Intl.DateTimeFormat(
     "id-ID",
     {

@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, getAllPages } from "./api";
 
 import type {
   RequestNegotiationRequest,
@@ -35,11 +35,7 @@ export const dealService = {
   //////////////////////////////////////////////////////
 
   async getDeals(): Promise<Deal[]> {
-
-    const response =
-      await api.get("/deals");
-
-    return response.data.data;
+    return getAllPages<Deal>("/deals");
 
   },
 

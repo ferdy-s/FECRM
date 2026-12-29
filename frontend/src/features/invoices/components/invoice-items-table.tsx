@@ -210,7 +210,7 @@ export function InvoiceItemsTable({
           <div
             className="
               flex
-              h-48
+              h-28
               items-center
               justify-center
               rounded-xl

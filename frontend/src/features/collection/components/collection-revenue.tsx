@@ -6,136 +6,74 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
-import { Collection }
-from "../types/collection";
+import { useCollectionDashboard } from "@/hooks/use-report";
 
 interface Props {
-  collections: Collection[];
+  isLoading?: boolean;
 }
 
-function formatCurrency(
-  value: number
-) {
-  return new Intl.NumberFormat(
-    "id-ID",
-    {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }
-  ).format(value);
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
-export function CollectionRevenue({
-  collections,
-}: Props) {
-
-  const totalAmount =
-    collections.reduce(
-      (sum, invoice) =>
-        sum + invoice.amount,
-      0
-    );
-
-  const outstanding =
-    collections.reduce(
-      (sum, invoice) =>
-        sum +
-        invoice.remainingAmount,
-      0
-    );
-
-  const collected =
-    totalAmount -
-    outstanding;
-
-  const collectionRate =
-    totalAmount === 0
-      ? 0
-      : (
-          collected /
-          totalAmount
-        ) * 100;
+export function CollectionRevenue({ isLoading = false }: Props) {
+  const { data, isLoading: isSummaryLoading, isError } = useCollectionDashboard();
 
   return (
     <Card>
-
       <CardHeader>
-        <CardTitle>
-          Revenue Collection
-        </CardTitle>
+        <CardTitle>Revenue Collection</CardTitle>
       </CardHeader>
 
       <CardContent>
+        {isLoading || isSummaryLoading ? (
+          <p className="text-sm text-muted-foreground">Loading finance totals...</p>
+        ) : isError || !data ? (
+          <p className="text-sm text-destructive">
+            Unable to load finance totals. Please retry the page.
+          </p>
+        ) : (
+          <>
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="rounded-lg border p-6">
+                <p className="text-sm text-muted-foreground">Total Receivable</p>
+                <h3 className="mt-2 text-2xl font-bold">
+                  {formatCurrency(data.receivable)}
+                </h3>
+              </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+              <div className="rounded-lg border p-6">
+                <p className="text-sm text-muted-foreground">Collected</p>
+                <h3 className="mt-2 text-2xl font-bold text-green-600">
+                  {formatCurrency(data.collected)}
+                </h3>
+              </div>
 
-          <div className="rounded-lg border p-6">
+              <div className="rounded-lg border p-6">
+                <p className="text-sm text-muted-foreground">Outstanding</p>
+                <h3 className="mt-2 text-2xl font-bold text-red-600">
+                  {formatCurrency(data.outstanding)}
+                </h3>
+              </div>
+            </div>
 
-            <p className="text-sm text-muted-foreground">
-              Total Revenue
-            </p>
-
-            <h3 className="mt-2 text-2xl font-bold">
-              {formatCurrency(
-                totalAmount
-              )}
-            </h3>
-
-          </div>
-
-          <div className="rounded-lg border p-6">
-
-            <p className="text-sm text-muted-foreground">
-              Collected
-            </p>
-
-            <h3 className="mt-2 text-2xl font-bold text-green-600">
-              {formatCurrency(
-                collected
-              )}
-            </h3>
-
-          </div>
-
-          <div className="rounded-lg border p-6">
-
-            <p className="text-sm text-muted-foreground">
-              Outstanding
-            </p>
-
-            <h3 className="mt-2 text-2xl font-bold text-red-600">
-              {formatCurrency(
-                outstanding
-              )}
-            </h3>
-
-          </div>
-
-        </div>
-
-        <div className="mt-6 rounded-lg border p-6">
-
-          <div className="flex items-center justify-between">
-
-            <span className="text-sm text-muted-foreground">
-              Collection Rate
-            </span>
-
-            <span className="text-2xl font-bold">
-              {collectionRate.toFixed(
-                2
-              )}
-              %
-            </span>
-
-          </div>
-
-        </div>
-
+            <div className="mt-6 rounded-lg border p-6">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Collection Rate
+                </span>
+                <span className="text-2xl font-bold">
+                  {data.collectionRate.toFixed(2)}%
+                </span>
+              </div>
+            </div>
+          </>
+        )}
       </CardContent>
-
     </Card>
   );
 }

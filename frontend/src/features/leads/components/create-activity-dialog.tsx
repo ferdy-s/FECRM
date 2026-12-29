@@ -23,6 +23,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -39,6 +40,7 @@ import {
 import {
   ActivityType,
 } from "../types/lead-activity.type";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 interface Props {
   onCreate: (
@@ -53,6 +55,8 @@ interface Props {
 export function CreateActivityDialog({
   onCreate,
 }: Props) {
+  const [open, setOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [type, setType] =
   useState<ActivityType>(
     "CALL"
@@ -67,7 +71,8 @@ export function CreateActivityDialog({
   ] = useState("");
 
   return (
-    <Dialog>
+    <>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" />
@@ -80,6 +85,7 @@ export function CreateActivityDialog({
           <DialogTitle>
             Create Activity
           </DialogTitle>
+          <DialogDescription>Record the next customer touchpoint so the team can follow the lead journey.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -134,20 +140,25 @@ export function CreateActivityDialog({
             }
           />
 
-          <Button
-            className="w-full"
-            onClick={() =>
-              onCreate({
-                type,
-                title,
-                description,
-              })
-            }
-          >
+          <Button className="h-11 w-full" disabled={!title.trim()} onClick={() => setConfirmOpen(true)}>
             Save Activity
           </Button>
         </div>
       </DialogContent>
     </Dialog>
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title="Save this activity?"
+      description={`Add “${title.trim()}” to the lead activity timeline as a ${type.toLowerCase()} touchpoint.`}
+      confirmLabel="Save activity"
+      onConfirm={() => {
+        onCreate({ type, title: title.trim(), description: description.trim() });
+        setOpen(false);
+        setTitle("");
+        setDescription("");
+      }}
+    />
+    </>
   );
 }

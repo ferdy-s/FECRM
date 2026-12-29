@@ -40,26 +40,42 @@ export function InvoiceKPICards() {
   } =
     useInvoices();
 
-  const total =
-    data.reduce(
-      (a, b) =>
-        a + Number(b.amount),
-      0,
-    );
+  const financialInvoices = data.filter((invoice) =>
+    invoice.status !== "DRAFT" &&
+    invoice.status !== "CANCELLED" &&
+    (invoice.invoiceKind === "TERMIN" ||
+      (invoice.invoiceKind === "MASTER" &&
+        invoice.paymentType === "FULL")),
+  );
 
-  const paid =
-    data.reduce(
-      (a, b) =>
-        a + Number(b.paidAmount),
-      0,
-    );
+  const total = financialInvoices.reduce(
+    (sum, invoice) => sum + Math.max(0, Number(invoice.amount)),
+    0,
+  );
 
-  const remaining =
-    data.reduce(
-      (a, b) =>
-        a + Number(b.remainingAmount),
-      0,
-    );
+  const paid = financialInvoices.reduce(
+    (sum, invoice) => {
+      const amount = Math.max(0, Number(invoice.amount));
+      const paidAmount = Math.min(
+        amount,
+        Math.max(0, Number(invoice.paidAmount)),
+      );
+      return sum + paidAmount;
+    },
+    0,
+  );
+
+  const remaining = financialInvoices.reduce(
+    (sum, invoice) => {
+      const amount = Math.max(0, Number(invoice.amount));
+      const paidAmount = Math.min(
+        amount,
+        Math.max(0, Number(invoice.paidAmount)),
+      );
+      return sum + amount - paidAmount;
+    },
+    0,
+  );
 
  return (
 
@@ -100,7 +116,7 @@ export function InvoiceKPICards() {
           "
         >
 
-          Total Invoice
+          Invoice Documents
 
         </CardTitle>
 

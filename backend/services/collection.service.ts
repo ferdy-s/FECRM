@@ -1,571 +1,194 @@
 import { prisma } from "@/lib/prisma";
+import {
+  calculateAgingBuckets,
+  FINANCIAL_INVOICE_WHERE,
+  normalizeInvoiceBalance,
+  summarizeFinancialInvoices,
+} from "@/lib/finance-math";
+
+const financialInvoiceSelect = {
+  id: true,
+  dealId: true,
+  invoiceKind: true,
+  paymentType: true,
+  status: true,
+  amount: true,
+  paidAmount: true,
+  dueDate: true,
+  deletedAt: true,
+} as const;
 
 export const collectionService = {
-  //////////////////////////////////////////////////
-  // OVERDUE ENGINE
-  //////////////////////////////////////////////////
-
   async markOverdueInvoices() {
-    const overdueInvoices =
-      await prisma.invoice.findMany({
+    const now = new Date();
+    const invoices = await prisma.invoice.findMany({
+      where: FINANCIAL_INVOICE_WHERE,
+      select: {
+        id: true,
+        amount: true,
+        paidAmount: true,
+        dueDate: true,
+      },
+    });
+    const overdueIds = invoices
+      .filter((invoice) => {
+        const balance = normalizeInvoiceBalance(
+          invoice.amount,
+          invoice.paidAmount,
+        );
+        return Boolean(
+          invoice.dueDate &&
+            invoice.dueDate < now &&
+            balance.remainingAmount.gt(0),
+        );
+      })
+      .map((invoice) => invoice.id);
+
+    if (overdueIds.length === 0) return { updated: 0 };
+
+    const result = await prisma.invoice.updateMany({
       where: {
+        id: { in: overdueIds },
+        status: { not: "OVERDUE" },
+      },
+      data: { status: "OVERDUE" },
+    });
 
-  status: {
-
-    in: [
-
-      "UNPAID",
-
-      "PARTIAL"
-
-    ],
-
-  },
-
-  remainingAmount: {
-
-    gt: 0,
-
-  },
-
-  dueDate: {
-
-    lt: new Date(),
-
-  },
-
-},
-      });
-
-    if (
-      overdueInvoices.length === 0
-    ) {
-      return {
-        updated: 0,
-      };
-    }
-
-    const result =
-      await prisma.invoice.updateMany({
-        where: {
-          id: {
-            in: overdueInvoices.map(
-              (invoice) =>
-                invoice.id
-            ),
-          },
-        },
-
-        data: {
-          status: "OVERDUE",
-        },
-      });
-
-    return {
-      updated: result.count,
-    };
+    return { updated: result.count };
   },
 
   async worklist() {
-
-  const invoices =
-    await prisma.invoice.findMany({
-     where: {
-
-  status: {
-    in: [
-      "UNPAID",
-      "PARTIAL",
-      "OVERDUE",
-    ],
-  },
-
-  remainingAmount: {
-    gt: 0,
-  },
-
-},
-
-     include: {
-
-  deal: {
-
-    include: {
-
-      lead: true,
-
-    },
-
-  },
-
-},
-
-      orderBy: {
-        dueDate: "asc",
+    const invoices = await prisma.invoice.findMany({
+      where: FINANCIAL_INVOICE_WHERE,
+      include: {
+        deal: {
+          include: { lead: true },
+        },
       },
+      orderBy: [{ dueDate: "asc" }, { issuedAt: "asc" }],
     });
 
-  return invoices.map(
-    (invoice) => {
+    const now = new Date();
 
-      const today =
-        new Date();
+    return invoices.flatMap((invoice) => {
+      const balance = normalizeInvoiceBalance(
+        invoice.amount,
+        invoice.paidAmount,
+      );
+      if (balance.remainingAmount.lte(0)) return [];
 
-      const dueDate =
-        invoice.dueDate;
+      const isOverdue = Boolean(invoice.dueDate && invoice.dueDate < now);
+      const daysOverdue = isOverdue
+        ? Math.max(
+            1,
+            Math.floor(
+              (now.getTime() - invoice.dueDate!.getTime()) /
+                (1000 * 60 * 60 * 24),
+            ),
+          )
+        : 0;
 
-      let daysOverdue = 0;
+      const priority = daysOverdue > 90
+        ? "CRITICAL"
+        : daysOverdue > 30
+          ? "HIGH"
+          : daysOverdue > 0
+            ? "MEDIUM"
+            : "LOW";
 
-      if (
-        dueDate &&
-        dueDate < today
-      ) {
-        daysOverdue =
-          Math.floor(
-            (
-              today.getTime() -
-              dueDate.getTime()
-            ) /
-            (
-              1000 *
-              60 *
-              60 *
-              24
-            )
-          );
-      }
-
-      //////////////////////////////////////////////////
-      // PRIORITY
-      //////////////////////////////////////////////////
-
-      let priority =
-        "LOW";
-
-      if (
-        daysOverdue > 90
-      ) {
-        priority =
-          "CRITICAL";
-      }
-      else if (
-        daysOverdue > 30
-      ) {
-        priority =
-          "HIGH";
-      }
-      else if (
-        daysOverdue > 0
-      ) {
-        priority =
-          "MEDIUM";
-      }
-
-      return {
-
-  invoiceId: invoice.id,
-
-  invoiceNumber: invoice.invoiceNumber,
-
-  invoiceKind: invoice.invoiceKind,
-
-  paymentType: invoice.paymentType,
-
-  company: invoice.deal.lead.company,
-
-  customer: invoice.deal.lead.name,
-
-  dueDate: invoice.dueDate,
-
-  status: invoice.status,
-
-  amount: Number(invoice.amount),
-
-  paidAmount: Number(invoice.paidAmount),
-
-  remainingAmount: Number(invoice.remainingAmount),
-
-  daysOverdue,
-
-  priority,
-
-};
-    }
-  );
-},
-
-  //////////////////////////////////////////////////
-  // AGING BUCKET ENGINE
-  //////////////////////////////////////////////////
+      return [{
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+        invoiceKind: invoice.invoiceKind,
+        paymentType: invoice.paymentType,
+        company: invoice.deal.lead.company,
+        customer: invoice.deal.lead.name,
+        dueDate: invoice.dueDate,
+        status: daysOverdue > 0
+          ? "OVERDUE"
+          : balance.paidAmount.isZero()
+            ? "UNPAID"
+            : "PARTIAL",
+        amount: balance.amount.toNumber(),
+        paidAmount: balance.paidAmount.toNumber(),
+        remainingAmount: balance.remainingAmount.toNumber(),
+        daysOverdue,
+        priority,
+      }];
+    });
+  },
 
   async agingBuckets() {
-    const invoices =
-      await prisma.invoice.findMany({
-        where: {
-          status: {
-            in: [
-              "UNPAID",
-              "PARTIAL",
-              "OVERDUE",
-            ],
-          },
-        },
-      });
+    const invoices = await prisma.invoice.findMany({
+      where: FINANCIAL_INVOICE_WHERE,
+      select: financialInvoiceSelect,
+    });
 
-    let bucket0to30 = 0;
+    return calculateAgingBuckets(invoices);
+  },
 
-    let bucket31to60 = 0;
-
-    let bucket61to90 = 0;
-
-    let bucket90plus = 0;
-
-    const today =
-      new Date();
-
-    for (const invoice of invoices) {
-      if (!invoice.dueDate) {
-        continue;
-      }
-
-      const diffDays =
-        Math.floor(
-          (
-            today.getTime() -
-            invoice.dueDate.getTime()
-          ) /
-            (1000 *
-              60 *
-              60 *
-              24)
-        );
-
-      const amount =
-        Number(
-          invoice.remainingAmount
-        );
-
-      if (
-        diffDays >= 0 &&
-        diffDays <= 30
-      ) {
-        bucket0to30 += amount;
-      } else if (
-        diffDays >= 31 &&
-        diffDays <= 60
-      ) {
-        bucket31to60 += amount;
-      } else if (
-        diffDays >= 61 &&
-        diffDays <= 90
-      ) {
-        bucket61to90 += amount;
-      } else if (
-        diffDays > 90
-      ) {
-        bucket90plus += amount;
-      }
-    }
+  async collectionDashboard() {
+    const invoices = await prisma.invoice.findMany({
+      where: FINANCIAL_INVOICE_WHERE,
+      select: financialInvoiceSelect,
+    });
+    const summary = summarizeFinancialInvoices(invoices);
 
     return {
-      bucket0to30,
-
-      bucket31to60,
-
-      bucket61to90,
-
-      bucket90plus,
+      ...summary,
+      aging: calculateAgingBuckets(invoices),
     };
   },
 
-  //////////////////////////////////////////////////
-// COLLECTION DASHBOARD
-//////////////////////////////////////////////////
-
-async collectionDashboard() {
-
-  const receivable =
-    await prisma.invoice.aggregate({
-      where: {
-        invoiceKind: "MASTER",
-
-        remainingAmount: {
-
-gt: 0
-
-}
-      },
-
-      _sum: {
-        amount: true,
-      },
-    });
-
-  const collected =
-    await prisma.invoice.aggregate({
-      where: {
-        invoiceKind: "MASTER",
-      },
-
-      _sum: {
-        paidAmount: true,
-      },
-    });
-
-  const outstanding =
-    await prisma.invoice.aggregate({
-      where: {
-        invoiceKind: "MASTER",
-      },
-
-      _sum: {
-        remainingAmount: true,
-      },
-    });
-
-  const overdue =
-    await prisma.invoice.aggregate({
-      where: {
-        status: "OVERDUE",
-      },
-
-      _sum: {
-        remainingAmount: true,
-      },
-    });
-
-  const aging =
-    await this.agingBuckets();
-
-  const totalReceivable =
-    Number(
-      receivable._sum.amount ?? 0
-    );
-
-  const totalCollected =
-    Number(
-      collected._sum.paidAmount ?? 0
-    );
-
-  const collectionRate =
-    totalReceivable === 0
-      ? 0
-      : (
-          totalCollected /
-          totalReceivable
-        ) * 100;
-
-  return {
-    totalReceivable,
-
-    totalCollected,
-
-    totalOutstanding:
-      Number(
-        outstanding._sum
-          .remainingAmount ?? 0
-      ),
-
-    totalOverdue:
-      Number(
-        overdue._sum
-          .remainingAmount ?? 0
-      ),
-
-    collectionRate:
-      Number(
-        collectionRate.toFixed(2)
-      ),
-
-    aging,
-  };
-},
-
-async financeKpi() {
-
-  const receivableResult =
-    await prisma.deal.aggregate({
-      _sum: {
-        value: true,
-      },
-    });
-
-  const collectedResult =
-    await prisma.deal.aggregate({
-      _sum: {
-        collectedAmount: true,
-      },
-    });
-
-  const overdueResult =
-    await prisma.invoice.aggregate({
-      _sum: {
-        remainingAmount: true,
-      },
-
-      where: {
-        status: "OVERDUE",
-      },
-    });
-
-  const totalRevenue =
-    Number(
-      receivableResult._sum.value ?? 0
-    );
-
-  const totalCollected =
-    Number(
-      collectedResult._sum
-        .collectedAmount ?? 0
-    );
-
-  const totalOverdue =
-    Number(
-      overdueResult._sum
-        .remainingAmount ?? 0
-    );
-
-  //////////////////////////////////////////////////
-  // COLLECTION RATE
-  //////////////////////////////////////////////////
-
-  const collectionRate =
-    totalRevenue === 0
-      ? 0
-      : (
-          totalCollected /
-          totalRevenue
-        ) * 100;
-
-  //////////////////////////////////////////////////
-  // OVERDUE RATE
-  //////////////////////////////////////////////////
-
-  const overdueRate =
-    totalRevenue === 0
-      ? 0
-      : (
-          totalOverdue /
-          totalRevenue
-        ) * 100;
-
-  //////////////////////////////////////////////////
-  // COLLECTION EFFICIENCY
-  //////////////////////////////////////////////////
-
-  const collectionEfficiency =
-    totalCollected +
-      totalOverdue ===
-    0
-      ? 0
-      : (
-          totalCollected /
-          (
-            totalCollected +
-            totalOverdue
-          )
-        ) * 100;
-
-  //////////////////////////////////////////////////
-  // DSO
-  //////////////////////////////////////////////////
-
-  const outstanding =
-    totalRevenue -
-    totalCollected;
-
-  const dso =
-    totalRevenue === 0
-      ? 0
-      : (
-          outstanding /
-          totalRevenue
-        ) * 365;
-
-  //////////////////////////////////////////////////
-  // AVG COLLECTION DAYS
-  //////////////////////////////////////////////////
-
-  const paidPayments =
-    await prisma.payment.findMany({
-      where: {
-        status: "VERIFIED",
-        paidAt: {
-          not: null,
+  async financeKpi() {
+    const [summary, paidPayments] = await Promise.all([
+      this.collectionDashboard(),
+      prisma.payment.findMany({
+        where: {
+          status: "VERIFIED",
+          paidAt: { not: null },
+          invoice: { is: FINANCIAL_INVOICE_WHERE },
         },
-      },
+        select: {
+          paidAt: true,
+          invoice: { select: { issuedAt: true } },
+        },
+      }),
+    ]);
 
-      include: {
-        invoice: true,
-      },
-    });
-
-  let avgCollectionDays = 0;
-
-  if (paidPayments.length > 0) {
-
-    const totalDays =
-      paidPayments.reduce(
-        (sum, payment) => {
-
-          const issuedAt =
-            payment.invoice
-              .issuedAt;
-
-          const paidAt =
-            payment.paidAt!;
-
-          const diffDays =
-            Math.ceil(
-              (
-                paidAt.getTime() -
-                issuedAt.getTime()
-              ) /
-              (
-                1000 *
-                60 *
-                60 *
-                24
-              )
-            );
-
-          return (
-            sum + diffDays
+    const averageCollectionDays = paidPayments.length === 0
+      ? 0
+      : paidPayments.reduce((sum, payment) => {
+          const diffDays = Math.ceil(
+            (payment.paidAt!.getTime() - payment.invoice.issuedAt.getTime()) /
+              (1000 * 60 * 60 * 24),
           );
-        },
-        0
-      );
+          return sum + Math.max(0, diffDays);
+        }, 0) / paidPayments.length;
 
-    avgCollectionDays =
-      totalDays /
-      paidPayments.length;
-  }
-
-  return {
-    dso:
-      Number(
-        dso.toFixed(2)
-      ),
-
-    collectionRate:
-      Number(
-        collectionRate.toFixed(2)
-      ),
-
-    overdueRate:
-      Number(
-        overdueRate.toFixed(2)
-      ),
-
-    collectionEfficiency:
-      Number(
-        collectionEfficiency.toFixed(2)
-      ),
-
-    averageCollectionDays:
-      Number(
-        avgCollectionDays.toFixed(2)
-      ),
-  };
-}
+    return {
+      dso: summary.totalReceivable === 0
+        ? 0
+        : Number(
+            ((summary.totalOutstanding / summary.totalReceivable) * 365).toFixed(2),
+          ),
+      collectionRate: summary.collectionRate,
+      overdueRate: summary.totalReceivable === 0
+        ? 0
+        : Number(
+            ((summary.totalOverdue / summary.totalReceivable) * 100).toFixed(2),
+          ),
+      collectionEfficiency:
+        summary.totalCollected + summary.totalOverdue === 0
+          ? 0
+          : Number(
+              (
+                (summary.totalCollected /
+                  (summary.totalCollected + summary.totalOverdue)) *
+                100
+              ).toFixed(2),
+            ),
+      averageCollectionDays: Number(averageCollectionDays.toFixed(2)),
+    };
+  },
 };

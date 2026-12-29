@@ -1,8 +1,32 @@
 import chromium from "@sparticuz/chromium";
 import puppeteer from "puppeteer-core";
 
+import { findWindowsBrowserExecutable } from "@/lib/browser-executable";
 import { invoiceBreakdownService } from "./invoice-breakdown.service";
 import { invoiceTemplateService } from "./invoice-template.service";
+
+async function getBrowserLaunchOptions() {
+  if (process.platform === "win32") {
+    const executablePath = findWindowsBrowserExecutable();
+    if (!executablePath) {
+      throw new Error(
+        "Chrome or Edge was not found. Set CHROME_EXECUTABLE_PATH to its executable.",
+      );
+    }
+
+    return {
+      executablePath,
+      args: ["--no-first-run", "--no-default-browser-check"],
+      headless: true as const,
+    };
+  }
+
+  return {
+    executablePath: await chromium.executablePath(),
+    args: chromium.args,
+    headless: true as const,
+  };
+}
 
 export const invoicePdfService = {
   async generate(invoiceId: string): Promise<Buffer> {
@@ -22,26 +46,11 @@ export const invoicePdfService = {
 
     console.log("Invoice HTML generated");
 
-    console.log("Resolving Chromium executable...");
-
-    const executablePath =
-      await chromium.executablePath();
-
-    console.log(
-      "Chromium executable:",
-      executablePath
-    );
-
-    const browser =
-      await puppeteer.launch({
-        args: chromium.args,
-        executablePath,
-        headless: true,
-      });
+    const browserOptions = await getBrowserLaunchOptions();
+    const browser = await puppeteer.launch(browserOptions);
 
     try {
-      const page =
-        await browser.newPage();
+      const page = await browser.newPage();
 
       await page.setViewport({
         width: 1280,

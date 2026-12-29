@@ -1,43 +1,53 @@
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
-import bcryptjs from "bcryptjs";
+import { hashPassword } from "../utils/hash";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = "admin@fecrm.com";
-  const password = "adminferdy001fecrm";
+  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD;
+
+  if (!email || !password) {
+    throw new Error(
+      "SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD must be set to run the seed.",
+    );
+  }
+
+  if (password.length < 12) {
+    throw new Error("SEED_ADMIN_PASSWORD must be at least 12 characters.");
+  }
 
   const existing = await prisma.user.findUnique({
     where: { email },
   });
 
   if (existing) {
-    console.log("Admin already exists");
+    console.log("Seed admin already exists; no changes were made.");
     return;
   }
 
-  const passwordHash = await bcryptjs.hash(password, 10);
+  const passwordHash = await hashPassword(password);
 
-  const user = await prisma.user.create({
+  await prisma.user.create({
     data: {
       name: "Super Admin",
       email,
       role: "ADMIN",
       auth: {
-        create: {
-          passwordHash,
-        },
+        create: { passwordHash },
       },
     },
   });
 
-  console.log("✅ Admin created:");
-  console.log({
-    email,
-    password,
-  });
+  console.log(`Seed admin created for ${email}.`);
 }
 
 main()
-  .catch(console.error)
-  .finally(() => prisma.$disconnect());
+  .catch((error: unknown) => {
+    console.error("Seed failed.", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

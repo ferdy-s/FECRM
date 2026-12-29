@@ -30,7 +30,6 @@ export interface ResetPasswordResponse {
       email: string;
       role: string;
     };
-    temporaryPassword: string;
   };
 }
 
@@ -48,5 +47,4 @@ export interface ResetPasswordResult {
     email: string;
     role: string;
   };
-  temporaryPassword: string;
 }

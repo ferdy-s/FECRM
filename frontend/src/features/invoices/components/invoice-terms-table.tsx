@@ -72,7 +72,11 @@ export function InvoiceTermsTable({
 
       <CardContent>
 
-        <Table>
+        {data.terms.length === 0 ? (
+          <div className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+            No installment schedule is attached to this invoice.
+          </div>
+        ) : <Table>
 
           <TableHeader>
 
@@ -145,7 +149,7 @@ export function InvoiceTermsTable({
 
           </TableBody>
 
-        </Table>
+        </Table>}
 
       </CardContent>
 

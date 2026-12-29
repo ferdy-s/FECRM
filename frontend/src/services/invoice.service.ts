@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, getAllPages } from "./api";
 
 import type {
   Invoice,
@@ -52,8 +52,7 @@ export const invoiceService = {
   //////////////////////////////////////////////////////
 
   async getInvoices(): Promise<Invoice[]> {
-    const response = await api.get("/invoices");
-    return response.data.data;
+    return getAllPages<Invoice>("/invoices");
   },
 
   //////////////////////////////////////////////////////
@@ -71,11 +70,7 @@ export const invoiceService = {
   },
 
 async invoiceableDeals(): Promise<Deal[]> {
-  const response = await api.get<{
-    data: Deal[];
-  }>("/deals/invoiceable");
-
-  return response.data.data;
+  return getAllPages<Deal>("/deals/invoiceable");
 },
 
   //////////////////////////////////////////////////////

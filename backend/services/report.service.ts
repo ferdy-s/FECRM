@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { collectionService } from "@/services/collection.service";
+import { summarizeFinancialInvoices } from "@/lib/finance-math";
 
 export const reportService = {
 
@@ -75,7 +77,9 @@ export const reportService = {
         },
 
         include: {
-          dealsAssigned: true,
+          dealsAssigned: {
+            include: { invoices: true },
+          },
         },
       });
 
@@ -94,19 +98,9 @@ export const reportService = {
     0
   );
 
-     const collectedRevenue =
-  activeDeals.reduce(
-    (sum, deal) =>
-      sum + Number(deal.collectedAmount),
-    0
-  );
-
-      const outstandingRevenue =
-  activeDeals.reduce(
-    (sum, deal) =>
-      sum + Number(deal.outstandingAmount),
-    0
-  );
+      const finance = summarizeFinancialInvoices(
+        activeDeals.flatMap((deal) => deal.invoices),
+      );
 
       return {
         salesId: user.id,
@@ -116,203 +110,51 @@ export const reportService = {
 
         pipelineValue,
 
-        collectedRevenue,
+        collectedRevenue: finance.totalCollected,
 
-        outstandingRevenue,
+        outstandingRevenue: finance.totalOutstanding,
       };
     });
   },
 
   async collectionRevenue() {
-
-    const result =
-      await prisma.deal.aggregate({
-        _sum: {
-          collectedAmount: true,
-        },
-      });
+    const summary = await collectionService.collectionDashboard();
 
     return {
-      collectedRevenue:
-        Number(
-          result._sum.collectedAmount ?? 0
-        ),
+      collectedRevenue: summary.totalCollected,
     };
   },
 
   async outstandingRevenue() {
-
-    const result =
-      await prisma.deal.aggregate({
-        _sum: {
-          outstandingAmount: true,
-        },
-      });
+    const summary = await collectionService.collectionDashboard();
 
     return {
-      outstandingRevenue:
-        Number(
-          result._sum.outstandingAmount ?? 0
-        ),
+      outstandingRevenue: summary.totalOutstanding,
     };
   },
 
   async collectionRate() {
-
-    const result =
-      await prisma.deal.aggregate({
-        _sum: {
-          collectedAmount: true,
-          value: true,
-        },
-      });
-
-    const collectedRevenue =
-      Number(
-        result._sum.collectedAmount ?? 0
-      );
-
-    const totalRevenue =
-      Number(
-        result._sum.value ?? 0
-      );
-
-    const collectionRate =
-      totalRevenue === 0
-        ? 0
-        : (collectedRevenue / totalRevenue) * 100;
+    const summary = await collectionService.collectionDashboard();
 
     return {
-      totalRevenue,
-      collectedRevenue,
-      collectionRate:
-        Number(collectionRate.toFixed(2)),
+      totalRevenue: summary.totalReceivable,
+      collectedRevenue: summary.totalCollected,
+      collectionRate: summary.collectionRate,
     };
   },
 
   async collectionDashboard() {
-
-  //////////////////////////////////////////////////
-  // RECEIVABLE
-  //////////////////////////////////////////////////
-
-  const receivable =
-    await prisma.deal.aggregate({
-      _sum: {
-        value: true,
-      },
-    });
-
-  //////////////////////////////////////////////////
-  // COLLECTED
-  //////////////////////////////////////////////////
-
-  const collected =
-    await prisma.deal.aggregate({
-      _sum: {
-        collectedAmount: true,
-      },
-    });
-
-  //////////////////////////////////////////////////
-  // OUTSTANDING
-  //////////////////////////////////////////////////
-
-  const outstanding =
-    await prisma.deal.aggregate({
-      _sum: {
-        outstandingAmount: true,
-      },
-    });
-
-  //////////////////////////////////////////////////
-  // OVERDUE
-  //////////////////////////////////////////////////
-
-  const overdueInvoices =
-    await prisma.invoice.findMany({
-      where: {
-        status: "OVERDUE",
-      },
-    });
-
-  const totalOverdue =
-    overdueInvoices.reduce(
-      (sum, invoice) =>
-        sum +
-        Number(
-          invoice.remainingAmount
-        ),
-      0
-    );
-
-  //////////////////////////////////////////////////
-  // COLLECTION RATE
-  //////////////////////////////////////////////////
-
-  const totalReceivable =
-    Number(
-      receivable._sum.value ?? 0
-    );
-
-  const totalCollected =
-    Number(
-      collected._sum
-        .collectedAmount ?? 0
-    );
-
-  const collectionRate =
-    totalReceivable === 0
-      ? 0
-      : (
-          totalCollected /
-          totalReceivable
-        ) * 100;
-
-  //////////////////////////////////////////////////
-  // OVERDUE DEAL COUNT
-  //////////////////////////////////////////////////
-
-  const overdueDealIds =
-    new Set(
-      overdueInvoices.map(
-        (invoice) =>
-          invoice.dealId
-      )
-    );
-
-  //////////////////////////////////////////////////
-  // RESPONSE
-  //////////////////////////////////////////////////
-
-  return {
-    receivable:
-      totalReceivable,
-
-    collected:
-      totalCollected,
-
-    outstanding:
-      Number(
-        outstanding._sum
-          .outstandingAmount ?? 0
-      ),
-
-    overdue:
-      totalOverdue,
-
-    collectionRate:
-      Number(
-        collectionRate.toFixed(2)
-      ),
-
-    overdueInvoices:
-      overdueInvoices.length,
-
-    overdueDeals:
-      overdueDealIds.size,
-  };
-},
+    const summary = await collectionService.collectionDashboard();
+    return {
+      receivable: summary.totalReceivable,
+      collected: summary.totalCollected,
+      outstanding: summary.totalOutstanding,
+      overdue: summary.totalOverdue,
+      collectionRate: summary.collectionRate,
+      overdueInvoices: summary.overdueInvoices,
+      overdueDeals: summary.overdueDeals,
+    };
+  },
 
   async sourceEffectiveness() {
 

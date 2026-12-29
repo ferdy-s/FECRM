@@ -4,18 +4,19 @@ export const maxDuration = 60;
 
 import { invoicePdfService } from "@/services/invoice-pdf.service";
 import { withError } from "@/middlewares/error.middleware";
+import { requireAuth } from "@/middlewares/auth.middleware";
 
 export const GET = withError(
-  async (req: Request, context: any) => {
-    const params = await context.params;
-
-    const pdf = await invoicePdfService.generate(params.id);
+  requireAuth(async (_req: Request, context: { params: Promise<{ id: string }> }) => {
+    const { id } = await context.params;
+    const pdf = await invoicePdfService.generate(id);
 
     return new Response(new Uint8Array(pdf), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename=invoice-${params.id}.pdf`,
+        "Content-Disposition": `attachment; filename=invoice-${id}.pdf`,
+        "Cache-Control": "private, no-store",
       },
     });
-  }
+  }),
 );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -15,6 +15,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
 
 import {
   useCreateService,
@@ -36,6 +38,7 @@ export function ServiceForm({
   service,
   onSuccess,
 }: ServiceFormProps) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const createMutation = useCreateService();
   const updateMutation = useUpdateService();
 
@@ -76,11 +79,18 @@ const form = useForm<CreateServiceFormValues>({
   }
 
   return (
+    <>
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={form.handleSubmit(() => setConfirmOpen(true))}
         className="space-y-6"
       >
+        <Card size="sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base">Service information</CardTitle>
+            <CardDescription>Set the service name and standard price used for deal estimates.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 pt-0 sm:grid-cols-2 sm:gap-5">
         <FormField
           control={form.control}
           name="name"
@@ -93,6 +103,7 @@ const form = useForm<CreateServiceFormValues>({
               <FormControl>
                 <Input
                   placeholder="Website Development"
+                  disabled={createMutation.isPending || updateMutation.isPending}
                   {...field}
                 />
               </FormControl>
@@ -116,6 +127,7 @@ const form = useForm<CreateServiceFormValues>({
                   type="number"
                   min={0}
                   placeholder="500000"
+                  disabled={createMutation.isPending || updateMutation.isPending}
                   value={field.value}
                   onChange={(e) =>
                     field.onChange(
@@ -130,9 +142,13 @@ const form = useForm<CreateServiceFormValues>({
           )}
         />
 
-        <div className="flex justify-end gap-2">
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-end border-t pt-4">
           <Button
             type="submit"
+            className="h-11 w-full sm:w-auto"
             disabled={
               createMutation.isPending ||
               updateMutation.isPending
@@ -145,5 +161,15 @@ const form = useForm<CreateServiceFormValues>({
         </div>
       </form>
     </Form>
+    <ConfirmationAlertDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title={isEditing ? "Save service changes?" : "Create this service?"}
+      description={`${form.getValues("name") || "This service"} will be ${isEditing ? "updated in" : "added to"} the service catalog.`}
+      confirmLabel={isEditing ? "Save changes" : "Create service"}
+      pending={createMutation.isPending || updateMutation.isPending}
+      onConfirm={() => form.handleSubmit(onSubmit)()}
+    />
+    </>
   );
 }
