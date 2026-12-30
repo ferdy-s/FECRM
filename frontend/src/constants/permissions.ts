@@ -99,12 +99,16 @@ export const permissions = {
 
   canViewInvoice: (role: Role) =>
     [
+      Role.ADMIN,
       Role.FINANCE,
       Role.MANAGER,
+      // Sales can open invoice details from a deal, but do not get the billing list.
+      Role.SALES,
     ].includes(role),
 
   canCreateInvoice: (role: Role) =>
     [
+      Role.ADMIN,
       Role.FINANCE,
     ].includes(role),
 

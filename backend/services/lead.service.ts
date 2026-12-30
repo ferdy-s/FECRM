@@ -4,6 +4,7 @@ import {
   type PaginationInput,
 } from "@/lib/pagination";
 import { activityService } from "./activity.service";
+import { badRequest, notFound } from "@/lib/app-error";
 
 export const leadService = {
   async create(data: any, user: any) {
@@ -365,12 +366,6 @@ if (
       },
 
       //////////////////////////////////////////////////
-      // STATUS
-      //////////////////////////////////////////////////
-
-      status: data.status,
-
-      //////////////////////////////////////////////////
       // ACTIVITY
       //////////////////////////////////////////////////
 
@@ -433,13 +428,23 @@ if (
 },
 
   async updateStatus(leadId: string, status: any, user: any) {
+    const allowedStatuses = ["NEW", "CONTACTED", "WON", "LOST"];
+    if (!allowedStatuses.includes(status)) {
+      throw badRequest("Invalid lead status");
+    }
+
     // VALIDATE LEAD
     const existingLead = await prisma.lead.findUnique({
       where: { id: leadId },
+      include: { deals: { select: { id: true } } },
     });
 
     if (!existingLead) {
-      throw new Error("Lead not found");
+      throw notFound("Lead not found");
+    }
+
+    if (existingLead.deals.length > 0) {
+      throw badRequest("Converted leads are managed from their deal.");
     }
 
     // UPDATE STATUS

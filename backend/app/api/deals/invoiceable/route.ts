@@ -7,7 +7,7 @@ import { parsePagination } from "@/lib/pagination";
 
 export const GET = withError(
   requireAuth(
-    requireRole(["ADMIN", "FINANCE", "SALES"])(async (req: Request) => {
+    requireRole(["ADMIN", "FINANCE"])(async (req: Request) => {
     const user = (req as any).user;
     const result = await dealService.listInvoiceable(parsePagination(req), user);
 

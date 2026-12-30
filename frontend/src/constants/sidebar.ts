@@ -165,8 +165,6 @@ export const sidebarSections: SidebarSection[] = [
         roles: [
           Role.ADMIN,
           Role.MANAGER,
-          Role.MARKETING,
-          Role.SALES,
           Role.FINANCE,
         ],
       },

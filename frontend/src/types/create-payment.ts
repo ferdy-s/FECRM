@@ -11,7 +11,9 @@ export interface UploadPaymentRequest {
 
   amount: number;
 
-  proofUrl: string;
+  proofFile: File;
+
+  referenceNumber?: string;
 }
 
 //////////////////////////////////////////////////////

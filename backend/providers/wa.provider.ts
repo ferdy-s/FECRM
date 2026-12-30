@@ -7,22 +7,29 @@ export const waProvider = {
   async send(phone: string, message: string) {
     await waitUntilReady();
 
-    const number = phone.replace(/\D/g, "");
+    const digits = phone.replace(/\D/g, "");
+    const normalized = digits.startsWith("00")
+      ? digits.slice(2)
+      : digits.startsWith("0")
+        ? `62${digits.slice(1)}`
+        : digits.startsWith("8")
+          ? `62${digits}`
+          : digits;
 
-    const normalized = number.startsWith("0")
-      ? `62${number.slice(1)}`
-      : number;
+    if (!/^\d{8,15}$/.test(normalized)) {
+      throw new Error("Lead phone number is invalid. Use an Indonesian number such as 08xx or +628xx.");
+    }
+    if (!message.trim()) throw new Error("WhatsApp message cannot be empty.");
 
-    const formatted = `${normalized}@c.us`;
+    const recipient = await waClient.getNumberId(normalized);
+    if (!recipient) {
+      throw new Error("This phone number is not registered on WhatsApp.");
+    }
 
     const response = await waClient.sendMessage(
-      formatted,
-      message
+      recipient._serialized,
+      message.trim(),
     );
-
-    console.dir(response, {
-      depth: null,
-    });
 
     return {
       externalId:

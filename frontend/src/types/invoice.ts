@@ -168,6 +168,8 @@ export interface InvoicePayment {
 
   referenceNumber: string | null;
 
+  rejectionReason?: string | null;
+
   paidAt: string | null;
 
   createdAt: string;
@@ -231,6 +233,8 @@ export interface Invoice {
   status: InvoiceStatus;
 
   qrisUrl: string | null;
+
+  midtransExpiresAt?: string | null;
 
   issuedAt: string;
 

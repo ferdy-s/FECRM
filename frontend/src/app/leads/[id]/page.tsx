@@ -28,10 +28,6 @@ import {
 } from "@/features/leads/components/lead-timeline";
 
 import {
-  LeadNotes,
-} from "@/features/leads/components/lead-notes";
-
-import {
   LeadAssignmentCard,
 } from "@/features/leads/components/lead-assignment-card";
 
@@ -132,8 +128,6 @@ export default function LeadDetailPage() {
           </div>
 
         </div>
-
-        <LeadNotes leadId={data.id} />
 
       </div>
 

@@ -1,551 +1,472 @@
+
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-
 import {
-    ArrowRight,
-    BarChart3,
-    Building2,
-    CheckCircle2,
-    ShieldCheck,
+  Activity,
+  ArrowRight,
+  BarChart3,
+  CheckCircle2,
+  CircleDollarSign,
+  ShieldCheck,
+  Users,
+  Wallet,
 } from "lucide-react";
 
-import { motion } from "motion/react";
-
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+
+const revenueMonthly = [42, 57, 49, 70, 61, 82, 73, 91, 68, 78, 96, 84];
+const revenueQuarterly = [38, 52, 45, 68, 58, 76, 65, 88, 72, 94, 81, 100];
+const collectionMonthly = [32, 40, 36, 52, 48, 60, 54, 69, 64, 76, 82, 92];
+const collectionQuarterly = [35, 48, 42, 61, 55, 70, 66, 78, 84, 89, 86, 96];
+
+const activities = [
+  "Lead berhasil dikonversi menjadi deal",
+  "Pembayaran invoice berhasil diverifikasi",
+  "Status collection diperbarui",
+];
+
+const highlights = [
+  { icon: Users, title: "Customer", detail: "Management" },
+  { icon: BarChart3, title: "Analytics", detail: "Reporting" },
+  { icon: ShieldCheck, title: "Access", detail: "Role-based" },
+  { icon: CircleDollarSign, title: "Finance", detail: "Operations" },
+];
+
+type Metric = "revenue" | "collection";
+type Period = "monthly" | "quarterly";
 
 export function Hero() {
-    return (
-        <section className="relative overflow-hidden">
-            {/* Background */}
-
-            <div className="absolute inset-0 -z-20 bg-background" />
-
-            {/* Aurora */}
-
-            <div className="absolute left-1/2 top-0 -z-10 h-[700px] w-[700px] -translate-x-1/2 rounded-full bg-primary/10 blur-[140px]" />
-
-            <div className="absolute right-0 top-40 -z-10 h-[450px] w-[450px] rounded-full bg-violet-500/10 blur-[120px]" />
-
-            {/* Grid */}
-
-            <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,#64748b12_1px,transparent_1px),linear-gradient(to_bottom,#64748b12_1px,transparent_1px)] bg-[size:48px_48px]" />
-
-            <div className="container mx-auto px-6 pt-36 pb-28">
-
-                <div className="grid items-center gap-20 lg:grid-cols-2">
-
-                    {/* LEFT */}
-
-                    <motion.div
-                        initial={{
-                            opacity: 0,
-                            y: 40,
-                        }}
-                        animate={{
-                            opacity: 1,
-                            y: 0,
-                        }}
-                        transition={{
-                            duration: .6,
-                        }}
-                        className="space-y-8"
-                    >
-
-                        <Badge
-                            variant="secondary"
-                            className="rounded-full px-5 py-2 text-sm"
-                        >
-                            <ShieldCheck className="mr-2 h-4 w-4" />
-
-                            Enterprise CRM Platform
-                        </Badge>
-
-                        <div className="space-y-6">
-
-                            <h1 className="max-w-3xl text-5xl font-black leading-tight tracking-tight text-foreground md:text-6xl xl:text-7xl">
-
-                                Manage Sales,
-
-                                <br />
-
-                                Finance &
-
-                                <span className="block bg-gradient-to-r from-primary via-violet-500 to-blue-500 bg-clip-text text-transparent">
-
-                                    Business Growth
-
-                                </span>
-
-                                in One Platform.
-
-                            </h1>
-
-                            <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
-
-                                FECRM adalah platform Enterprise Customer Relationship
-                                Management yang membantu perusahaan mengelola Lead,
-                                Customer, Deal, Invoice, Payment, Collection,
-                                hingga Executive Reporting dalam satu sistem
-                                yang modern, aman, dan terintegrasi.
-
-                            </p>
-
-                        </div>
-
-                        {/* CTA */}
-
-                        <div className="flex flex-wrap gap-4">
-
-                            <Button
-                                asChild
-                                size="lg"
-                                className="h-12 rounded-xl px-8"
-                            >
-                                <Link href="/login">
-
-                                    Login to FECRM
-
-                                    <ArrowRight className="ml-2 h-4 w-4" />
-
-                                </Link>
-                            </Button>
-
-                            <Button
-                                asChild
-                                variant="outline"
-                                size="lg"
-                                className="h-12 rounded-xl px-8"
-                            >
-                                <Link href="#about">
-
-                                    Explore Platform
-
-                                </Link>
-                            </Button>
-
-                        </div>
-
-                        {/* Enterprise Badge */}
-
-                        <div className="grid grid-cols-2 gap-5 pt-6 md:grid-cols-4">
-
-                            <div className="flex items-center gap-3 rounded-xl border bg-background/60 p-4 backdrop-blur">
-
-                                <Building2 className="h-5 w-5 text-primary" />
-
-                                <div>
-
-                                    <p className="text-sm font-semibold">
-
-                                        Enterprise
-
-                                    </p>
-
-                                    <p className="text-xs text-muted-foreground">
-
-                                        Ready
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div className="flex items-center gap-3 rounded-xl border bg-background/60 p-4 backdrop-blur">
-
-                                <BarChart3 className="h-5 w-5 text-primary" />
-
-                                <div>
-
-                                    <p className="text-sm font-semibold">
-
-                                        Analytics
-
-                                    </p>
-
-                                    <p className="text-xs text-muted-foreground">
-
-                                        Realtime
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div className="flex items-center gap-3 rounded-xl border bg-background/60 p-4 backdrop-blur">
-
-                                <ShieldCheck className="h-5 w-5 text-primary" />
-
-                                <div>
-
-                                    <p className="text-sm font-semibold">
-
-                                        Security
-
-                                    </p>
-
-                                    <p className="text-xs text-muted-foreground">
-
-                                        RBAC
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div className="flex items-center gap-3 rounded-xl border bg-background/60 p-4 backdrop-blur">
-
-                                <CheckCircle2 className="h-5 w-5 text-primary" />
-
-                                <div>
-
-                                    <p className="text-sm font-semibold">
-
-                                        Production
-
-                                    </p>
-
-                                    <p className="text-xs text-muted-foreground">
-
-                                        Ready
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </motion.div>
-
-                    {/* RIGHT */}
-
-                    <motion.div
-                        initial={{
-                            opacity: 0,
-                            x: 60,
-                        }}
-                        animate={{
-                            opacity: 1,
-                            x: 0,
-                        }}
-                        transition={{
-                            duration: .8,
-                        }}
-                        className="relative"
-
-                    >
-
-                      <div className="relative mx-auto w-full max-w-[620px]">
-
-  {/* Glow */}
-
-  <div className="absolute inset-0 rounded-[36px] bg-primary/10 blur-3xl" />
-
-  {/* Main Dashboard */}
-
-  <div className="relative overflow-hidden rounded-[32px] border bg-background/80 shadow-2xl backdrop-blur-xl">
-
-    {/* Header */}
-
-    <div className="flex items-center justify-between border-b px-6 py-5">
-
-      <div>
-
-        <p className="text-sm text-muted-foreground">
-
-          Executive Dashboard
-
-        </p>
-
-        <h3 className="mt-1 text-xl font-bold">
-
-          FECRM Analytics
-
-        </h3>
-
-      </div>
-
-      <Badge>
-
-        Live
-
-      </Badge>
-
-    </div>
-
-    {/* Content */}
-
-    <div className="space-y-6 p-6">
-
-      {/* KPI */}
-
-      <div className="grid grid-cols-2 gap-4">
-
-        <div className="rounded-2xl border bg-card p-5">
-
-          <p className="text-sm text-muted-foreground">
-
-            Revenue
-
-          </p>
-
-          <h2 className="mt-3 text-3xl font-black">
-
-            Rp8.2B
-
-          </h2>
-
-          <p className="mt-2 text-sm font-medium text-emerald-600">
-
-            ↑ 18.4%
-
-          </p>
-
-        </div>
-
-        <div className="rounded-2xl border bg-card p-5">
-
-          <p className="text-sm text-muted-foreground">
-
-            Collection
-
-          </p>
-
-          <h2 className="mt-3 text-3xl font-black">
-
-            92%
-
-          </h2>
-
-          <p className="mt-2 text-sm font-medium text-emerald-600">
-
-            ↑ 5.2%
-
-          </p>
-
-        </div>
-
-      </div>
-
-      {/* Chart */}
-
-      <div className="rounded-2xl border bg-card p-5">
-
-        <div className="mb-5 flex items-center justify-between">
-
-          <div>
-
-            <h4 className="font-semibold">
-
-              Monthly Revenue
-
-            </h4>
-
-            <p className="text-sm text-muted-foreground">
-
-              Last 6 months
-
-            </p>
-
-          </div>
-
-        </div>
-
-        <div className="flex h-40 items-end justify-between gap-3">
-
-          {[40, 70, 55, 90, 75, 120].map((item) => (
-
-            <motion.div
-              key={item}
-              initial={{
-                height: 0,
-              }}
-              animate={{
-                height: item,
-              }}
-              transition={{
-                duration: .7,
-              }}
-              className="flex-1 rounded-t-xl bg-gradient-to-t from-primary to-violet-500"
-            />
-
-          ))}
-
-        </div>
-
-      </div>
-
-      {/* Bottom */}
-
-      <div className="grid grid-cols-2 gap-4">
-
-        <div className="rounded-2xl border bg-card p-5">
-
-          <p className="text-sm text-muted-foreground">
-
-            Active Deals
-
-          </p>
-
-          <h2 className="mt-2 text-2xl font-bold">
-
-            247
-
-          </h2>
-
-        </div>
-
-        <div className="rounded-2xl border bg-card p-5">
-
-          <p className="text-sm text-muted-foreground">
-
-            Outstanding
-
-          </p>
-
-          <h2 className="mt-2 text-2xl font-bold">
-
-            Rp1.4B
-
-          </h2>
-
-        </div>
-
-      </div>
-
-      {/* Recent Activity */}
-
-      <div className="rounded-2xl border bg-card p-5">
-
-        <div className="mb-4 flex items-center justify-between">
-
-          <h4 className="font-semibold">
-
-            Recent Activities
-
-          </h4>
-
+  const [activeMetric, setActiveMetric] = useState<Metric>("revenue");
+  const [period, setPeriod] = useState<Period>("monthly");
+
+  const chartData =
+    activeMetric === "revenue"
+      ? period === "monthly"
+        ? revenueMonthly
+        : revenueQuarterly
+      : period === "monthly"
+        ? collectionMonthly
+        : collectionQuarterly;
+
+  return (
+    <section className="relative flex min-h-svh w-full items-center bg-white">
+      <div
+        className="
+          mx-auto grid w-full max-w-[1720px]
+          grid-cols-1 items-center
+          gap-10 px-5 py-16
+          sm:px-8
+          lg:min-h-svh lg:grid-cols-[0.95fr_1.05fr]
+          lg:gap-10 lg:px-12 lg:py-20
+          xl:gap-14 xl:px-16
+          2xl:gap-16 2xl:px-20
+        "
+      >
+        {/* LEFT: HERO CONTENT */}
+        <div className="flex min-w-0 flex-col justify-center">
           <Badge
-            variant="secondary"
+            className="
+              mb-5 w-fit gap-2 rounded-md
+              border border-[#DDD2EF] bg-[#F3EFFA]
+              px-3 py-1.5 text-xs font-semibold
+              text-[#4C1D95] hover:bg-[#F3EFFA]
+            "
           >
-
-            Today
-
+            <ShieldCheck className="size-4" />
+            Enterprise CRM Platform
           </Badge>
 
-        </div>
+          <h1
+            className="
+              max-w-[760px]
+              text-[clamp(2.7rem,4.2vw,4.6rem)]
+              font-semibold leading-[1.06]
+              tracking-[-0.06em] text-neutral-950
+            "
+          >
+            Manage sales, finance, and business operations{" "}
+            <span className="text-[#4C1D95]">
+              in one platform.
+            </span>
+          </h1>
 
-        <div className="space-y-4">
+          <p
+            className="
+              mt-5 max-w-[620px]
+              text-sm leading-7 text-neutral-600
+              sm:text-base sm:leading-5
+            "
+          >
+            FECRM membantu perusahaan mengelola lead, customer, deal, invoice,
+            payment, collection, dan pelaporan bisnis melalui alur kerja yang
+            terintegrasi.
+          </p>
 
-          {[
-            "Lead PT Astra berhasil dikonversi menjadi Deal",
-            "Invoice INV-2026-008 berhasil dibayar",
-            "Collection PT Maju Bersama telah selesai",
-          ].map((item) => (
-
-            <div
-              key={item}
-              className="flex items-start gap-3"
+          {/* ACTIONS */}
+          <div className="mt-7 flex flex-col gap-3 min-[420px]:flex-row">
+            <Button
+              asChild
+              size="lg"
+              className="
+                h-12 bg-[#241044] px-7
+                text-sm font-semibold text-white
+                hover:bg-[#3B176B]
+              "
             >
+              <Link href="/login">
+                Login to FECRM
+                <ArrowRight className="ml-2 size-4" />
+              </Link>
+            </Button>
 
-              <div className="mt-1 h-2.5 w-2.5 rounded-full bg-emerald-500" />
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="
+                h-12 border-neutral-300 px-7
+                text-sm font-semibold text-neutral-800
+                hover:border-[#9B83C2]
+                hover:bg-[#F7F4FB]
+                hover:text-[#4C1D95]
+              "
+            >
+              <Link href="#about">Explore platform</Link>
+            </Button>
+          </div>
 
-              <p className="text-sm text-muted-foreground">
+          {/* PLATFORM HIGHLIGHTS */}
+          <div
+            className="
+              mt-8 grid grid-cols-2 gap-x-4 gap-y-4
+              border-t border-neutral-200 pt-6
+              sm:grid-cols-4 sm:gap-4
+            "
+          >
+            {highlights.map(({ icon: Icon, title, detail }) => (
+              <div
+                key={title}
+                className="flex min-w-0 items-start gap-2"
+              >
+                <Icon className="mt-0.5 size-4 shrink-0 text-[#5B3A8A] sm:size-5" />
 
-                {item}
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-neutral-900 sm:text-sm">
+                    {title}
+                  </p>
 
-              </p>
-
-            </div>
-
-          ))}
-
+                  <p className="mt-1 text-[10px] text-neutral-500 sm:text-xs">
+                    {detail}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
-      </div>
-
-    </div>
-
-  </div>
-
-  {/* Floating Card */}
-
-  <motion.div
-    animate={{
-      y: [0, -12, 0],
-    }}
-    transition={{
-      repeat: Infinity,
-      duration: 4,
-    }}
-    className="absolute -left-10 top-16 hidden w-56 rounded-2xl border bg-background p-5 shadow-xl xl:block"
-  >
-
-    <p className="text-sm text-muted-foreground">
-
-      Pipeline
-
-    </p>
-
-    <h3 className="mt-2 text-3xl font-black">
-
-      78%
-
-    </h3>
-
-    <p className="mt-2 text-sm text-emerald-600">
-
-      Healthy Growth
-
-    </p>
-
-  </motion.div>
-
-  <motion.div
-    animate={{
-      y: [0, 10, 0],
-    }}
-    transition={{
-      repeat: Infinity,
-      duration: 5,
-    }}
-    className="absolute -right-10 bottom-10 hidden w-56 rounded-2xl border bg-background p-5 shadow-xl xl:block"
-  >
-
-    <p className="text-sm text-muted-foreground">
-
-      Sales Growth
-
-    </p>
-
-    <h3 className="mt-2 text-3xl font-black">
-
-      +24%
-
-    </h3>
-
-    <p className="mt-2 text-sm text-emerald-600">
-
-      This Month
-
-    </p>
-
-  </motion.div>
-
-</div>
-
-                    </motion.div>
-
+        {/* RIGHT: DASHBOARD PREVIEW */}
+        <div className="flex min-w-0 w-full items-center">
+          <Card
+            className="
+              w-full overflow-hidden rounded-2xl
+              border border-neutral-200
+              bg-white shadow-none
+            "
+          >
+            {/* HEADER */}
+            <div
+              className="
+                flex items-center justify-between gap-3
+                border-b border-neutral-200
+                px-4 py-4 sm:px-5 sm:py-5
+              "
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="size-1.5 rounded-full bg-emerald-500" />
+                  <p className="text-[10px] font-semibold tracking-wide text-neutral-500 sm:text-xs">
+                    FECRM WORKSPACE
+                  </p>
                 </div>
 
+                <h2 className="mt-1.5 text-base font-semibold tracking-tight text-neutral-950 sm:text-lg">
+                  Executive overview
+                </h2>
+
+                <p className="mt-0.5 text-[10px] text-neutral-500 sm:text-xs">
+                  Business performance at a glance
+                </p>
+              </div>
+
+              <Badge
+                variant="outline"
+                className="
+                  shrink-0 rounded-md border-[#D8CBEA]
+                  bg-[#F7F4FB] px-2 py-1
+                  text-[9px] font-semibold tracking-wide
+                  text-[#4C1D95] sm:px-3 sm:text-[10px]
+                "
+              >
+                DASHBOARD PREVIEW
+              </Badge>
             </div>
 
-        </section>
-    );
+            <CardContent className="space-y-4 p-3.5 sm:space-y-4 sm:p-5 lg:p-5">
+              {/* KPI SECTION */}
+              <div>
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500 sm:text-xs">
+                    Key performance indicators
+                  </p>
+
+                  <span className="text-[9px] text-neutral-400 sm:text-[10px]">
+                    Illustrative data
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                  {/* REVENUE */}
+                  <button
+                    type="button"
+                    onClick={() => setActiveMetric("revenue")}
+                    aria-pressed={activeMetric === "revenue"}
+                    className={`
+                      min-w-0 rounded-xl border p-3 text-left
+                      transition-colors duration-150 sm:p-4
+                      focus-visible:outline-none focus-visible:ring-2
+                      focus-visible:ring-[#8B6DB5] focus-visible:ring-offset-2
+                      ${
+                        activeMetric === "revenue"
+                          ? "border-[#BBA9D5] bg-[#F8F5FC]"
+                          : "border-neutral-200 bg-white hover:bg-neutral-50"
+                      }
+                    `}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-neutral-500 sm:text-xs">
+                        Revenue
+                      </span>
+
+                      <span className="flex size-6 items-center justify-center rounded-md bg-[#EEE8F6] text-[#4C1D95]">
+                        <Wallet className="size-3" />
+                      </span>
+                    </div>
+
+                    <p className="mt-2 text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">
+                      Rp8,2 M
+                    </p>
+
+                    <p className="mt-1 text-[10px] text-neutral-500">
+                      Financial overview
+                    </p>
+
+                    <div className="mt-3 h-1 overflow-hidden rounded-full bg-neutral-200">
+                      <div className="h-full w-[78%] rounded-full bg-[#6B4A9B]" />
+                    </div>
+                  </button>
+
+                  {/* COLLECTION */}
+                  <button
+                    type="button"
+                    onClick={() => setActiveMetric("collection")}
+                    aria-pressed={activeMetric === "collection"}
+                    className={`
+                      min-w-0 rounded-xl border p-3 text-left
+                      transition-colors duration-150 sm:p-4
+                      focus-visible:outline-none focus-visible:ring-2
+                      focus-visible:ring-[#8B6DB5] focus-visible:ring-offset-2
+                      ${
+                        activeMetric === "collection"
+                          ? "border-[#BBA9D5] bg-[#F8F5FC]"
+                          : "border-neutral-200 bg-white hover:bg-neutral-50"
+                      }
+                    `}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-neutral-500 sm:text-xs">
+                        Collection
+                      </span>
+
+                      <span className="flex size-6 items-center justify-center rounded-md bg-[#EEE8F6] text-[#4C1D95]">
+                        <CircleDollarSign className="size-3" />
+                      </span>
+                    </div>
+
+                    <p className="mt-2 text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">
+                      92%
+                    </p>
+
+                    <p className="mt-1 text-[10px] text-neutral-500">
+                      Collection progress
+                    </p>
+
+                    <div className="mt-3 h-1 overflow-hidden rounded-full bg-neutral-200">
+                      <div className="h-full w-[92%] rounded-full bg-[#6B4A9B]" />
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* BUSINESS PERFORMANCE */}
+              <div className="rounded-xl border border-neutral-200 p-3.5 sm:p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-neutral-900 sm:text-sm">
+                      Business performance
+                    </p>
+
+                    <p className="mt-0.5 text-[10px] text-neutral-500 sm:text-xs">
+                      {activeMetric === "revenue"
+                        ? "Revenue performance overview"
+                        : "Collection performance overview"}
+                    </p>
+                  </div>
+
+                  {/* PERIOD SELECTOR */}
+                  <div className="flex items-center gap-0.5 rounded-lg border border-neutral-200 bg-neutral-50 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setPeriod("monthly")}
+                      aria-pressed={period === "monthly"}
+                      className={`
+                        rounded-md px-2 py-1.5 text-[9px] font-medium
+                        transition-colors
+                        ${
+                          period === "monthly"
+                            ? "bg-white text-[#4C1D95] ring-1 ring-neutral-200"
+                            : "text-neutral-500 hover:text-neutral-900"
+                        }
+                      `}
+                    >
+                      Monthly
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setPeriod("quarterly")}
+                      aria-pressed={period === "quarterly"}
+                      className={`
+                        rounded-md px-2 py-1.5 text-[9px] font-medium
+                        transition-colors
+                        ${
+                          period === "quarterly"
+                            ? "bg-white text-[#4C1D95] ring-1 ring-neutral-200"
+                            : "text-neutral-500 hover:text-neutral-900"
+                        }
+                      `}
+                    >
+                      Quarterly
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">
+                      {activeMetric === "revenue" ? "Rp8,2 M" : "92%"}
+                    </p>
+
+                    <p className="mt-0.5 text-[10px] text-neutral-500">
+                      {period === "monthly"
+                        ? "Monthly overview"
+                        : "Quarterly overview"}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 text-[9px] text-neutral-500">
+                    <span className="size-1.5 rounded-full bg-[#6B4A9B]" />
+                    Performance
+                  </div>
+                </div>
+
+                {/* CSS BAR CHART */}
+                <div
+                  className="mt-4 flex h-24 items-end gap-1.5 sm:h-28 sm:gap-2"
+                  role="img"
+                  aria-label={`${activeMetric} performance chart, ${period} illustrative data`}
+                >
+                  {chartData.map((height, index) => (
+                    <div
+                      key={`${activeMetric}-${period}-${index}`}
+                      className="flex h-full min-w-0 flex-1 items-end"
+                    >
+                      <div
+                        className={`
+                          w-full rounded-t-[3px]
+                          ${
+                            index === chartData.length - 1
+                              ? "bg-[#4C1D95]"
+                              : "bg-[#C9C0D6]"
+                          }
+                        `}
+                        style={{ height: `${height}%` }}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-2 flex justify-between text-[9px] text-neutral-400">
+                  <span>Jan</span>
+                  <span>Mar</span>
+                  <span>May</span>
+                  <span>Jul</span>
+                  <span>Sep</span>
+                  <span>Dec</span>
+                </div>
+              </div>
+
+              {/* RECENT ACTIVITIES */}
+              <div className="rounded-xl border border-neutral-200 p-3.5 sm:p-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-neutral-900 sm:text-sm">
+                      Recent activities
+                    </p>
+
+                    <p className="mt-0.5 text-[10px] text-neutral-500 sm:text-xs">
+                      Latest workspace updates
+                    </p>
+                  </div>
+
+                  <Badge
+                    variant="outline"
+                    className="
+                      rounded-md border-neutral-200
+                      bg-neutral-50 px-2 py-0.5
+                      text-[9px] font-medium text-neutral-500
+                    "
+                  >
+                    {activities.length} Updates
+                  </Badge>
+                </div>
+
+                <ul className="space-y-2">
+                  {activities.map((item) => (
+                    <li
+                      key={item}
+                      className="
+                        flex items-start gap-2.5
+                        text-[11px] leading-5 text-neutral-600
+                        sm:text-xs
+                      "
+                    >
+                      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-[#F1ECF7]">
+                        <CheckCircle2 className="size-2.5 text-[#6B4A9B]" />
+                      </span>
+
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </section>
+  );
 }

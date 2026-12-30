@@ -5,9 +5,10 @@ import { withError } from "@/middlewares/error.middleware";
 import { requireAuth } from "@/middlewares/auth.middleware";
 
 import { paymentService } from "@/services/payment.service";
+import { requireRole } from "@/middlewares/role.middleware";
 
 export const GET = withError(
-  requireAuth(
+  requireAuth(requireRole(["ADMIN", "FINANCE"])(
     async (
       req: Request,
       context: {
@@ -23,5 +24,5 @@ export const GET = withError(
 
       return success(payment);
     },
-  ),
+  )),
 );

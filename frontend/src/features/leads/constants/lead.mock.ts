@@ -34,7 +34,7 @@ export const leads: Lead[] = [
     email: "andi@cvs.com",
     phone: "08222222222",
     source: "Instagram",
-    status: "NEGOTIATION",
+    status: "CONTACTED",
     value: 75000000,
     assignedTo: "Andi",
     createdAt: "2025-05-08",

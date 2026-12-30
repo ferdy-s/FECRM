@@ -9,7 +9,7 @@ import { parsePagination } from "@/lib/pagination";
 
 export const POST = withError(
   requireAuth(
-    requireRole(["ADMIN", "FINANCE", "SALES"])(async (
+    requireRole(["ADMIN", "FINANCE"])(async (
       req: Request
     ) => {
 
@@ -29,8 +29,8 @@ export const POST = withError(
 );
 
 export const GET = withError(
-  requireAuth(async (req: Request) => {
+  requireAuth(requireRole(["ADMIN", "FINANCE", "MANAGER"])(async (req: Request) => {
     const result = await invoiceService.list(parsePagination(req));
     return success(result.items, 200, result.pagination);
-  })
+  }))
 );

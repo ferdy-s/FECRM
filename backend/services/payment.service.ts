@@ -27,6 +27,10 @@ if (!invoice) {
   throw notFound("Invoice not found");
 }
 
+if (invoice.paymentMethod !== "MANUAL_TRANSFER") {
+  throw badRequest("Payment evidence upload is only available for manual transfers");
+}
+
 if (
   invoice.invoiceKind === "MASTER" &&
   invoice.paymentType === "TERMIN"
@@ -44,6 +48,10 @@ const remainingAmount =
   Number(
     invoice.remainingAmount
   );
+
+if (!Number.isFinite(Number(data.amount)) || !Number.isInteger(Number(data.amount))) {
+  throw badRequest("Payment amount must be a valid whole IDR amount");
+}
 
 if (
   Number(data.amount) >
@@ -69,65 +77,53 @@ if (!data.proofUrl) {
       throw forbidden("You are not assigned to this deal");
     }
 
-const pendingPayment =
-await prisma.payment.findFirst({
-  where: {
-    invoiceId: invoice.id,
-    status: "PENDING",
-  },
-});
-
-if (pendingPayment) {
-  throw conflict("Pending payment already exists");
-}
-
 const isOverdue =
   invoice.dueDate &&
   invoice.dueDate < new Date();
 
-    const payment = await prisma.payment.create({
-  data: {
-    invoiceId: data.invoiceId,
+    return prisma.$transaction(async (tx) => {
+      const pendingPayment = await tx.payment.findFirst({
+        where: { invoiceId: invoice.id, status: "PENDING" },
+        select: { id: true },
+      });
+      if (pendingPayment) throw conflict("A payment is already awaiting Finance review for this invoice");
 
-    amount: data.amount,
-
-    paymentMethod:
-      invoice.paymentMethod,
-
-    proofUrl: data.proofUrl,
-
-    referenceNumber:
-      data.referenceNumber,
-
-    uploadedBy: user.userId,
-  },
-});
-
-    await prisma.$transaction([
-      prisma.activity.create({
+      const payment = await tx.payment.create({
+        data: {
+          invoiceId: data.invoiceId,
+          amount: data.amount,
+          paymentMethod: invoice.paymentMethod,
+          proofUrl: data.proofUrl,
+          referenceNumber: data.referenceNumber,
+          uploadedBy: user.userId,
+        },
+      });
+      await tx.activity.create({
         data: {
           leadId: invoice.deal.leadId,
           userId: user.userId,
           type: "FINANCE",
-         description:
-  isOverdue
-    ? "Overdue payment uploaded"
-    : "Payment proof uploaded",
+          description: isOverdue ? "Overdue payment uploaded" : "Payment proof uploaded",
         },
-      }),
-
-      prisma.auditLog.create({
-        data: {
-          entity: "Payment",
-          entityId: payment.id,
-          action:
-  `UPLOAD_${invoice.invoiceNumber}`,
-          userId: user.userId,
-        },
-      }),
-    ]);
-
-    return payment;
+      });
+      await tx.auditLog.create({
+        data: { entity: "Payment", entityId: payment.id, action: `UPLOAD_${invoice.invoiceNumber}`, userId: user.userId },
+      });
+      const financeUsers = await tx.user.findMany({
+        where: { role: "FINANCE", isActive: true, deletedAt: null },
+        select: { id: true },
+      });
+      if (financeUsers.length) {
+        await tx.notification.createMany({
+          data: financeUsers.map(({ id }) => ({
+            userId: id,
+            title: "Manual transfer needs review",
+            message: `${invoice.invoiceNumber ?? "Invoice"}: ${Number(data.amount).toLocaleString("id-ID")} IDR. Review the attached proof in Payments.`,
+          })),
+        });
+      }
+      return payment;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   },
 
 async detail(paymentId: string) {
@@ -169,6 +165,7 @@ async detail(paymentId: string) {
     status: "VERIFIED" | "REJECTED",
     user: { userId: string } | null,
     isGateway = false,
+    rejectionReason?: string,
   ) {
     if (status !== "VERIFIED" && status !== "REJECTED") {
       throw badRequest("Invalid payment status");
@@ -204,6 +201,16 @@ async detail(paymentId: string) {
               throw conflict("Only pending payment can be verified or rejected");
             }
 
+            if (payment.paymentMethod === "QRIS_MIDTRANS" && !isGateway) {
+              throw forbidden("QRIS payments can only be confirmed by the Midtrans notification");
+            }
+            if (isGateway && payment.paymentMethod !== "QRIS_MIDTRANS") {
+              throw forbidden("Gateway notifications cannot verify manual transfers");
+            }
+            if (status === "REJECTED" && !rejectionReason?.trim()) {
+              throw badRequest("A rejection reason is required");
+            }
+
             if (
               status === "VERIFIED" &&
               payment.invoice.remainingAmount.lt(payment.amount)
@@ -220,6 +227,7 @@ async detail(paymentId: string) {
                 status,
                 verifiedBy,
                 verifiedAt: new Date(),
+                rejectionReason: status === "REJECTED" ? rejectionReason!.trim() : null,
                 ...(status === "VERIFIED" ? { paidAt: new Date() } : {}),
               },
             });
@@ -318,7 +326,7 @@ async detail(paymentId: string) {
                   description:
                     status === "VERIFIED"
                       ? "Payment verified"
-                      : "Payment rejected",
+                      : `Payment rejected: ${rejectionReason!.trim()}`,
                 },
               });
 
@@ -326,8 +334,23 @@ async detail(paymentId: string) {
                 data: {
                   entity: "Payment",
                   entityId: payment.id,
-                  action: `${status}_${payment.invoice.invoiceNumber}`,
+                  action: status === "REJECTED"
+                    ? `REJECTED_${payment.invoice.invoiceNumber}: ${rejectionReason!.trim()}`
+                    : `${status}_${payment.invoice.invoiceNumber}`,
                   userId: user!.userId,
+                },
+              });
+            }
+
+            const recipientId = isGateway ? payment.invoice.deal.assignedTo : payment.uploadedBy;
+            if (recipientId && recipientId !== user?.userId) {
+              await tx.notification.create({
+                data: {
+                  userId: recipientId,
+                  title: status === "VERIFIED" ? "Payment verified" : "Transfer proof rejected",
+                  message: status === "VERIFIED"
+                    ? `${payment.invoice.invoiceNumber ?? "Invoice"} payment of ${Number(payment.amount).toLocaleString("id-ID")} IDR was verified.`
+                    : `${payment.invoice.invoiceNumber ?? "Invoice"} proof was rejected: ${rejectionReason!.trim()}`,
                 },
               });
             }
@@ -356,51 +379,7 @@ async detail(paymentId: string) {
   user: any
 ) {
 
-  const payment =
-    await prisma.payment.findUnique({
-
-      where: {
-        id: paymentId,
-      },
-
-      include: {
-        invoice: true,
-      },
-
-    });
-
-  if (!payment) {
-    throw notFound("Payment not found");
-  }
-
-  if (
-    payment.status !== "PENDING"
-  ) {
-    throw conflict("Only pending payment can be rejected");
-  }
-
-  const updated =
-    await prisma.payment.update({
-
-      where: {
-        id: paymentId,
-      },
-
-      data: {
-
-        status: "REJECTED",
-
-        verifiedBy:
-          user.userId,
-
-        verifiedAt:
-          new Date(),
-
-      },
-
-    });
-
-  return updated;
+    return this.verify(paymentId, "REJECTED", user, false, reason);
 },
 
   async list(pagination: PaginationInput) {

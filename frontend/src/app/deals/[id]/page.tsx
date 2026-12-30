@@ -1,6 +1,8 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import Link from "next/link";
+import axios from "axios";
 
 import {
   DashboardLayout,
@@ -38,6 +40,7 @@ import {
 import {
   Skeleton,
 } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 
 import {
   AlertCircle,
@@ -58,6 +61,7 @@ export default function DealDetailPage() {
     isLoading,
 
     isError,
+    error,
 
   } = useDeal(
     dealId,
@@ -126,7 +130,7 @@ export default function DealDetailPage() {
                   font-semibold
                 "
               >
-                Deal not found
+                {axios.isAxiosError(error) && error.response?.status === 404 ? "Deal not found" : "Could not load deal"}
               </h2>
 
               <p
@@ -135,10 +139,16 @@ export default function DealDetailPage() {
                   text-muted-foreground
                 "
               >
-                Failed to load Deal Detail.
+                {axios.isAxiosError(error) && error.response?.status === 404
+                  ? "This deal may have been removed or is not assigned to your account."
+                  : "The deal detail could not be loaded. Please try again."}
               </p>
 
             </div>
+
+            <Button asChild variant="outline">
+              <Link href="/deals">Back to deals</Link>
+            </Button>
 
           </CardContent>
 

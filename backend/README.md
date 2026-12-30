@@ -38,6 +38,14 @@ FECRM mendukung proses bisnis B2B yang membutuhkan:
 * Midtrans QRIS
 * Manual Transfer
 
+### Payment operations
+
+* Manual transfer: Sales submits an amount, optional bank reference, and receipt. Finance or Admin reviews the receipt and must verify or reject it with a reason. Invoice and collection balances change only after verification.
+* Midtrans QRIS: Sales starts the hosted checkout from the invoice. The checkout is restricted to QRIS; only a signature-validated Midtrans notification can mark it paid. Expired, denied, or cancelled checkout links can be regenerated.
+* Payment receipts are private. Local development stores files under `backend/uploads/payment-proofs` (ignored by Git). Production must configure `AWS_REGION` and `AWS_S3_BUCKET` and provide AWS credentials through the normal AWS credential provider chain. The S3 bucket must block public access.
+* Configure Midtrans server/client keys and the public notification URL for `/api/payments/midtrans/webhook` in the Midtrans dashboard. Never expose either key in frontend environment variables.
+* Apply the new payment fields to an existing database with `npx prisma migrate deploy` from `backend`, then run `npx prisma generate`.
+
 ## Communication
 
 * Email Gateway

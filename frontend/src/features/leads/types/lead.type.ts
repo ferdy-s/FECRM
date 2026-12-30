@@ -2,7 +2,6 @@ export type LeadStatus =
   | "NEW"
   | "CONTACTED"
   | "QUALIFIED"
-  | "NEGOTIATION"
   | "WON"
   | "LOST";
 

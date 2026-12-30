@@ -164,6 +164,17 @@ export interface DealInvoice {
 
   qrisUrl: string | null;
 
+  payments?: Array<{
+    id: string;
+    invoiceId: string;
+    amount: number;
+    paymentMethod: "MANUAL_TRANSFER" | "QRIS_MIDTRANS";
+    status: "PENDING" | "VERIFIED" | "REJECTED";
+    referenceNumber: string | null;
+    paidAt: string | null;
+    createdAt: string;
+  }>;
+
   issuedAt: string;
 
 }

@@ -50,10 +50,6 @@ const columns = [
     title: "Proposal",
   },
   {
-    key: "NEGOTIATION",
-    title: "Negotiation",
-  },
-  {
     key: "WON",
     title: "Won",
   },

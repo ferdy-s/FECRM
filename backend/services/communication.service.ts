@@ -2,9 +2,14 @@ import { prisma } from "@/lib/prisma";
 import { waProvider } from "@/providers/wa.provider";
 import { emailProvider } from "@/providers/email.provider";
 import { activityService } from "./activity.service";
+import { AppError, badRequest, notFound } from "@/lib/app-error";
 
 export const communicationService = {
   async sendWhatsApp(data: any, user: any) {
+    if (!data?.leadId || typeof data.message !== "string" || !data.message.trim()) {
+      throw badRequest("Lead and a non-empty WhatsApp message are required.");
+    }
+
     // FIND LEAD
     const lead = await prisma.lead.findUnique({
       where: {
@@ -13,18 +18,21 @@ export const communicationService = {
     });
 
     if (!lead) {
-      throw new Error("Lead not found");
+      throw notFound("Lead not found");
     }
 
     // SEND WA
     if (!lead.phone) {
-  throw new Error("Lead phone not found");
+  throw badRequest("Lead phone number is missing.");
 }
 
-const provider = await waProvider.send(
-  lead.phone,
-  data.message
-);
+let provider;
+try {
+  provider = await waProvider.send(lead.phone, data.message);
+} catch (error) {
+  const message = error instanceof Error ? error.message : "WhatsApp delivery failed.";
+  throw new AppError(message, 503, "WHATSAPP_SEND_FAILED");
+}
 
     // SAVE COMMUNICATION LOG
   const log = await prisma.communicationLog.create({

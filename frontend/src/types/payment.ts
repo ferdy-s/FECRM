@@ -98,6 +98,8 @@ export interface PaymentInvoiceSummary {
 
   qrisUrl: string | null;
 
+  midtransExpiresAt?: string | null;
+
   issuedAt: string;
 
   deletedAt: string | null;
@@ -173,6 +175,8 @@ export interface Payment {
   proofUrl: string | null;
 
   referenceNumber: string | null;
+
+  rejectionReason?: string | null;
 
   status: PaymentStatus;
 

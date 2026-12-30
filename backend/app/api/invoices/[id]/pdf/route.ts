@@ -5,9 +5,10 @@ export const maxDuration = 60;
 import { invoicePdfService } from "@/services/invoice-pdf.service";
 import { withError } from "@/middlewares/error.middleware";
 import { requireAuth } from "@/middlewares/auth.middleware";
+import { requireRole } from "@/middlewares/role.middleware";
 
 export const GET = withError(
-  requireAuth(async (_req: Request, context: { params: Promise<{ id: string }> }) => {
+  requireAuth(requireRole(["ADMIN", "FINANCE", "MANAGER", "SALES"])(async (_req: Request, context: { params: Promise<{ id: string }> }) => {
     const { id } = await context.params;
     const pdf = await invoicePdfService.generate(id);
 
@@ -18,5 +19,5 @@ export const GET = withError(
         "Cache-Control": "private, no-store",
       },
     });
-  }),
+  })),
 );

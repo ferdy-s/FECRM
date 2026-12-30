@@ -1,9 +1,10 @@
+
 "use client";
 
 import Link from "next/link";
-import { useAuthStore } from "@/stores/auth-store";
 import { usePathname } from "next/navigation";
 
+import { useAuthStore } from "@/stores/auth-store";
 import { sidebarSections } from "@/constants/sidebar";
 import { useRole } from "@/hooks/use-role";
 import { Badge } from "@/components/ui/badge";
@@ -22,304 +23,266 @@ import {
 } from "@/components/ui/sidebar";
 
 export function AppSidebar() {
-
   const role = useRole();
+  const pathname = usePathname();
 
-  const user = useAuthStore(
-  (state) => state.user
-);
+  const user = useAuthStore((state) => state.user);
 
-  const pathname =
-    usePathname();
+  if (!role) return null;
 
-  if (!role) {
-    return null;
-  }
+  const sections = sidebarSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) =>
+        item.roles.includes(role)
+      ),
+    }))
+    .filter((section) => section.items.length > 0);
 
-  const sections =
-    sidebarSections
-      .map((section) => ({
-        ...section,
-
-        items:
-          section.items.filter(
-            (item) =>
-              item.roles.includes(
-                role
-              )
-          ),
-      }))
-      .filter(
-        (section) =>
-          section.items.length > 0
-      );
+  const displayName = user?.name ?? "User";
+  const initial = displayName.trim().charAt(0).toUpperCase() || "U";
 
   return (
-   <Sidebar
-
-  variant="sidebar"
-
-  collapsible="icon"
-
-  className="
-    border-r
-    bg-background
-    text-sidebar-foreground
-  "
-
->
-
-     <SidebarHeader
-  className="
-    border-b
-    px-4
-    py-5
-    group-data-[collapsible=icon]:px-1
-    group-data-[collapsible=icon]:py-3
-  "
->
-
-  <div
-    className="
-      flex
-      items-center
-      justify-between
-    "
-  >
-
-    <div
+    <Sidebar
+      variant="sidebar"
+      collapsible="icon"
       className="
-        min-w-0
+        border-r
+        bg-background
+        text-sidebar-foreground
+        [--sidebar-width:16rem]
+        [--sidebar-width-icon:3.5rem]
       "
     >
-
-      <h1
+      {/* HEADER */}
+      <SidebarHeader
         className="
-          truncate
-          text-xl
-          font-bold
-          tracking-tight
-          group-data-[collapsible=icon]:hidden
+          border-b
+          px-4
+          py-4
+          group-data-[collapsible=icon]:px-2
+          group-data-[collapsible=icon]:py-3
         "
       >
-        FECRM
-      </h1>
-
-      <span className="hidden text-lg font-bold group-data-[collapsible=icon]:inline" aria-hidden="true">
-        F
-      </span>
-
-      <p
-        className="
-          truncate
-          text-xs
-          text-muted-foreground
-          group-data-[collapsible=icon]:hidden
-        "
-      >
-        Future Enterprise CRM
-      </p>
-
-    </div>
-
-    <span
-      className="
-        rounded-full
-        bg-green-600
-        px-2
-        py-1
-        text-[10px]
-        font-semibold
-        text-white
-        group-data-[collapsible=icon]:hidden
-      "
-    >
-      Online
-    </span>
-
-  </div>
-
-</SidebarHeader>
-
-     <SidebarContent
-  className="
-    overflow-y-auto
-    px-2
-    py-2
-  "
->
-
-        {sections.map(
-          (section) => (
-            <SidebarGroup
-              key={section.title}
+        <div className="flex min-h-10 items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h1
+              className="
+                truncate
+                text-lg
+                font-bold
+                leading-tight
+                tracking-tight
+                group-data-[collapsible=icon]:hidden
+              "
             >
-              <SidebarGroupLabel>
-                {section.title}
-              </SidebarGroupLabel>
+              FECRM
+            </h1>
 
-              <SidebarGroupContent>
+            <p
+              className="
+                mt-0.5
+                truncate
+                text-xs
+                leading-tight
+                text-muted-foreground
+                group-data-[collapsible=icon]:hidden
+              "
+            >
+              Future Enterprise CRM
+            </p>
 
-                <SidebarMenu>
+            <span
+              className="
+                hidden
+                text-lg
+                font-bold
+                group-data-[collapsible=icon]:block
+              "
+              aria-hidden="true"
+            >
+              F
+            </span>
+          </div>
 
-                  {section.items.map(
-                    (item) => {
+          <Badge
+            className="
+              shrink-0
+              rounded-full
+              bg-green-600
+              px-2.5
+              py-1
+              text-[10px]
+              font-semibold
+              text-white
+              hover:bg-green-600
+              group-data-[collapsible=icon]:hidden
+            "
+          >
+            Online
+          </Badge>
+        </div>
+      </SidebarHeader>
 
-                      const Icon =
-                        item.icon;
+      {/* NAVIGATION */}
+      <SidebarContent
+        className="
+          overflow-x-hidden
+          px-2
+          py-2
+        "
+      >
+        {sections.map((section) => (
+          <SidebarGroup
+            key={section.title}
+            className="
+              py-1
+              group-data-[collapsible=icon]:py-2
+            "
+          >
+            <SidebarGroupLabel
+              className="
+                mb-1
+                h-7
+                px-3
+                text-[11px]
+                font-semibold
+                uppercase
+                tracking-[0.07em]
+                text-muted-foreground
+                group-data-[collapsible=icon]:hidden
+              "
+            >
+              {section.title}
+            </SidebarGroupLabel>
 
-                      const isActive =
-                        pathname ===
-                          item.href ||
-                        pathname.startsWith(
-                          `${item.href}/`
-                        );
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
 
-                      return (
-                        <SidebarMenuItem
-                          key={item.href}
+                  const isActive =
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive}
+                        tooltip={item.title}
+                        className="
+                          h-9
+                          rounded-md
+                          px-3
+                          text-[13px]
+                          font-medium
+                          transition-colors
+                          duration-150
+
+                          hover:bg-accent
+                          hover:text-accent-foreground
+
+                          data-[active=true]:bg-sidebar-accent
+                          data-[active=true]:font-semibold
+                          data-[active=true]:text-sidebar-accent-foreground
+
+                          group-data-[collapsible=icon]:justify-center
+                          group-data-[collapsible=icon]:px-0
+                        "
+                      >
+                        <Link
+                          href={item.href}
+                          aria-current={
+                            isActive ? "page" : undefined
+                          }
                         >
-                         <SidebarMenuButton
+                          <Icon
+                            className="
+                              h-[17px]
+                              w-[17px]
+                              shrink-0
+                            "
+                            strokeWidth={1.8}
+                          />
 
-  asChild
-
-  isActive={isActive}
-
-  tooltip={item.title}
-
-  className="
-
-    h-11
-
-    rounded-lg
-
-    transition-all
-
-    duration-200
-
-    hover:bg-accent
-
-    hover:text-accent-foreground
-
-    data-[active=true]:bg-sidebar-accent
-
-    data-[active=true]:font-semibold
-
-    data-[active=true]:text-sidebar-accent-foreground
-
-    data-[active=true]:shadow-sm
-
-  "
-
->
-                            <Link
-                              href={
-                                item.href
-                              }
-                              aria-current={isActive ? "page" : undefined}
-                            >
-                             <Icon
-
-  className="
-    h-5
-    w-5
-    shrink-0
-  "
-
-/>
-
-                             <span
-
-  className="
-    truncate
-  "
-
->
-                                {item.title}
-                              </span>
-
-                            </Link>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      );
-                    }
-                  )}
-
-                </SidebarMenu>
-
-              </SidebarGroupContent>
-            </SidebarGroup>
-          )
-        )}
-
+                          <span className="truncate">
+                            {item.title}
+                          </span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
 
-     <SidebarFooter
-  className="
-    border-t
-    p-4
-  "
->
+      {/* USER PROFILE */}
+      <SidebarFooter
+        className="
+          border-t
+          px-3
+          py-3
+          group-data-[collapsible=icon]:px-2
+        "
+      >
+        <div
+          className="
+            flex
+            min-w-0
+            items-center
+            gap-2.5
+            group-data-[collapsible=icon]:justify-center
+          "
+        >
+          <div
+            className="
+              flex
+              h-9
+              w-9
+              shrink-0
+              items-center
+              justify-center
+              rounded-full
+              bg-primary
+              text-sm
+              font-semibold
+              text-primary-foreground
+            "
+          >
+            {initial}
+          </div>
 
-  <div
-    className="
-      flex
-      items-center
-      gap-3
-      group-data-[collapsible=icon]:justify-center
-    "
-  >
+          <div
+            className="
+              min-w-0
+              flex-1
+              space-y-0.5
+              group-data-[collapsible=icon]:hidden
+            "
+          >
+            <p className="truncate text-[13px] font-semibold leading-tight">
+              {displayName}
+            </p>
 
-    <div
-      className="
-        flex
-        h-10
-        w-10
-        items-center
-        justify-center
-        rounded-full
-        bg-primary
-        text-sm
-        font-semibold
-        text-primary-foreground
-      "
-    >
-
-      {
-
-        role
-
-          .charAt(0)
-
-          .toUpperCase()
-
-      }
-
-    </div>
-
-  <div className="min-w-0 space-y-0.5 group-data-[collapsible=icon]:hidden">
-
-  <p className="truncate text-sm font-semibold">
-    {user?.name ?? "-"}
-  </p>
-
-  <div className="flex items-center gap-2">
-
-    <Badge
-      variant="secondary"
-      className="h-5 rounded-md px-2 text-[10px]"
-    >
-      {user?.role}
-    </Badge>
-
-  </div>
-
-</div>
-
-  </div>
-
-</SidebarFooter>
-
+            <Badge
+              variant="secondary"
+              className="
+                h-5
+                rounded
+                px-1.5
+                text-[9px]
+                font-medium
+              "
+            >
+              {user?.role ?? role}
+            </Badge>
+          </div>
+        </div>
+      </SidebarFooter>
     </Sidebar>
   );
 }

@@ -528,7 +528,7 @@ if (
 
 },
 
-  async detail(id: string) {
+  async detail(id: string, user?: { userId: string; role: string }) {
 
   const invoice =
   await prisma.invoice.findUnique({
@@ -571,6 +571,10 @@ if (
 
   if (!invoice) {
     throw notFound("Invoice not found");
+  }
+
+  if (user?.role === "SALES" && invoice.deal.assignedTo !== user.userId) {
+    throw forbidden("You are not assigned to this deal");
   }
 
   return invoice;

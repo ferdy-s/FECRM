@@ -18,7 +18,10 @@ export function useUploadPayment() {
     mutationFn: (payload) =>
       paymentService.uploadPayment(payload),
 
-    onSuccess: () => {
+    onSuccess: (_payment, payload) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["invoice", payload.invoiceId],
+      });
       void queryClient.invalidateQueries({
         queryKey: ["payments"],
       });

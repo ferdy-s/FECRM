@@ -6,7 +6,7 @@ import { paymentService } from "@/services/payment.service";
 
 export const PUT = withError(
   requireAuth(
-    requireRole(["FINANCE"])(
+    requireRole(["ADMIN", "FINANCE"])(
       async (
         req: Request,
         context: any

@@ -1,75 +1,147 @@
+
 import crypto from "crypto";
-
+import { Prisma } from "@prisma/client";
+import {
+  badRequest,
+  conflict,
+  notFound,
+} from "@/lib/app-error";
 import { prisma } from "@/lib/prisma";
+import { paymentService } from "@/services/payment.service";
 
-import { paymentService }
-from "@/services/payment.service";
+const SUPPORTED_PAYMENT_TYPES = [
+  "qris",
+  "bank_transfer",
+  "echannel",
+];
 
 export const midtransWebhookService = {
+  async handle(payload: any) {
+    const serverKey = process.env.MIDTRANS_SERVER_KEY;
 
-  async handle(
-    payload: any
-  ) {
-
-    //////////////////////////////////////////////////
-    // SIGNATURE VALIDATION
-    //////////////////////////////////////////////////
-
-    const serverKey =
-      process.env
-        .MIDTRANS_SERVER_KEY!;
-
-    const expectedSignature =
-      crypto
-        .createHash("sha512")
-        .update(
-          payload.order_id +
-          payload.status_code +
-          payload.gross_amount +
-          serverKey
-        )
-        .digest("hex");
-
-    if (
-      expectedSignature !==
-      payload.signature_key
-    ) {
-      throw new Error(
-        "Invalid Midtrans signature"
-      );
+    if (!serverKey) {
+      throw new Error("Midtrans webhook is not configured");
     }
 
-    //////////////////////////////////////////////////
-    // SUCCESS ONLY
-    //////////////////////////////////////////////////
-
     if (
-      payload.transaction_status !==
-        "settlement" &&
-      payload.transaction_status !==
-        "capture"
+      !payload ||
+      typeof payload.order_id !== "string" ||
+      typeof payload.status_code !== "string" ||
+      typeof payload.gross_amount !== "string" ||
+      typeof payload.signature_key !== "string" ||
+      typeof payload.transaction_id !== "string"
     ) {
-      return {
-        ignored: true,
-      };
+      throw badRequest("Invalid Midtrans notification payload");
     }
 
-    //////////////////////////////////////////////////
-    // DUPLICATE PROTECTION
-    //////////////////////////////////////////////////
+    if (
+      !/^\d+(\.\d{1,2})?$/.test(payload.gross_amount) ||
+      !Number.isFinite(Number(payload.gross_amount))
+    ) {
+      throw badRequest("Invalid Midtrans transaction amount");
+    }
 
-    const existingPayment =
-      await prisma.payment.findFirst({
+    const expectedSignature = crypto
+      .createHash("sha512")
+      .update(
+        payload.order_id +
+        payload.status_code +
+        payload.gross_amount +
+        serverKey,
+      )
+      .digest("hex");
+
+    const expected = Buffer.from(expectedSignature, "hex");
+    const received = /^[0-9a-f]{128}$/i.test(payload.signature_key)
+      ? Buffer.from(payload.signature_key, "hex")
+      : Buffer.alloc(0);
+
+    if (
+      received.length !== expected.length ||
+      !crypto.timingSafeEqual(expected, received)
+    ) {
+      throw badRequest("Invalid Midtrans signature");
+    }
+
+    const terminalStatuses = [
+      "expire",
+      "cancel",
+      "deny",
+      "failure",
+    ];
+
+    if (terminalStatuses.includes(payload.transaction_status)) {
+      await prisma.invoice.updateMany({
         where: {
-          midtransTransactionId:
-            payload.transaction_id,
+          midtransOrderId: payload.order_id,
+          paymentMethod: "QRIS_MIDTRANS",
+          status: { not: "PAID" },
+        },
+        data: {
+          qrisUrl: null,
+          midtransExpiresAt: new Date(),
         },
       });
 
+      return {
+        ignored: true,
+        gatewayStatus: payload.transaction_status,
+      };
+    }
+
+    if (
+      payload.transaction_status !== "settlement" &&
+      payload.transaction_status !== "capture"
+    ) {
+      return { ignored: true };
+    }
+
+    if (
+      payload.transaction_status === "capture" &&
+      payload.fraud_status &&
+      payload.fraud_status !== "accept"
+    ) {
+      return { ignored: true };
+    }
+
+    if (
+      !SUPPORTED_PAYMENT_TYPES.includes(payload.payment_type)
+    ) {
+      throw conflict("Unsupported Midtrans payment method");
+    }
+
+    const invoice = await prisma.invoice.findFirst({
+      where: {
+        midtransOrderId: payload.order_id,
+        paymentMethod: "QRIS_MIDTRANS",
+      },
+    });
+
+    if (!invoice) {
+      throw notFound("Invoice not found for this Midtrans order");
+    }
+
+    const receivedAmount = new Prisma.Decimal(
+      payload.gross_amount,
+    );
+
+    if (
+      !receivedAmount.isFinite() ||
+      !receivedAmount.gt(0) ||
+      receivedAmount.gt(invoice.remainingAmount)
+    ) {
+      throw conflict(
+        "Midtrans payment amount does not match the invoice balance",
+      );
+    }
+
+    const existingPayment = await prisma.payment.findFirst({
+      where: {
+        midtransTransactionId: payload.transaction_id,
+      },
+    });
+
     if (existingPayment) {
-      // A prior callback may have created the payment but failed while applying
-      // the invoice update. Resume a pending record instead of treating it as
-      // a completed duplicate; verified/rejected records remain idempotent.
       if (existingPayment.status === "PENDING") {
         await paymentService.verify(
           existingPayment.id,
@@ -78,87 +150,34 @@ export const midtransWebhookService = {
           true,
         );
 
-        return {
-          recovered: true,
-        };
+        return { recovered: true };
       }
 
-      return {
-        duplicated: true,
-      };
+      return { duplicated: true };
     }
 
-    //////////////////////////////////////////////////
-    // FIND INVOICE
-    //////////////////////////////////////////////////
+    const payment = await prisma.payment.create({
+      data: {
+        invoiceId: invoice.id,
+        amount: receivedAmount,
+        paymentMethod: "QRIS_MIDTRANS",
+        status: "PENDING",
+        referenceNumber: payload.order_id,
+        midtransTransactionId: payload.transaction_id,
+        gatewayResponse: payload,
+      },
+    });
 
-    const invoice =
-      await prisma.invoice.findFirst({
-        where: {
-          midtransOrderId:
-            payload.order_id,
-        },
-      });
-
-    if (!invoice) {
-      throw new Error(
-        "Invoice not found"
-      );
-    }
-
-    //////////////////////////////////////////////////
-    // CREATE PAYMENT
-    //////////////////////////////////////////////////
-
-    const payment =
-      await prisma.payment.create({
-        data: {
-
-          invoiceId:
-            invoice.id,
-
-          amount:
-            Number(
-              payload.gross_amount
-            ),
-
-          paymentMethod:
-            "QRIS_MIDTRANS",
-
-          status:
-            "PENDING",
-
-          referenceNumber:
-            payload.order_id,
-
-          paidAt:
-            new Date(),
-
-          midtransTransactionId:
-            payload.transaction_id,
-
-          gatewayResponse:
-            payload,
-        },
-      });
-
-    //////////////////////////////////////////////////
-    // SYSTEM VERIFIER
-    //////////////////////////////////////////////////
-
-    //////////////////////////////////////////////////
-    // REUSE EXISTING ENGINE
-    //////////////////////////////////////////////////
-
-   await paymentService.verify(
-  payment.id,
-  "VERIFIED",
-  null,
-  true,
-);
+    await paymentService.verify(
+      payment.id,
+      "VERIFIED",
+      null,
+      true,
+    );
 
     return {
       success: true,
+      paymentType: payload.payment_type,
     };
   },
 };

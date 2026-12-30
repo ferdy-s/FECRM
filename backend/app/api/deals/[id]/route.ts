@@ -3,10 +3,12 @@ import { success } from "@/lib/response";
 
 import { requireAuth } from "@/middlewares/auth.middleware";
 import { withError } from "@/middlewares/error.middleware";
+import { requireRole } from "@/middlewares/role.middleware";
+import { notFound } from "@/lib/app-error";
 
 export const GET = withError(
   requireAuth(
-    async (
+    requireRole(["ADMIN", "MANAGER", "FINANCE", "SALES"])(async (
       req: Request,
       context: any,
     ) => {
@@ -108,14 +110,14 @@ export const GET = withError(
 
       if (!deal) {
 
-        throw new Error(
-          "Deal not found",
-        );
+        // A missing record and a deal outside the user's assignment scope
+        // intentionally share the same response to avoid leaking deal IDs.
+        throw notFound("Deal not found");
 
       }
 
       return success(deal);
 
-    },
+    }),
   ),
 );

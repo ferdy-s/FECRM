@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, CheckCircle2, ReceiptText, CreditCard, User2, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
+import { paymentService } from "@/services/payment.service";
 
 import { useVerifyPayment } from "@/hooks/use-verify-payment";
 
@@ -406,21 +407,19 @@ export function VerifyPaymentDialog({
 
                 {payment.proofUrl ? (
 
-                  <a
-                    href={payment.proofUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => void paymentService.downloadPaymentProof(payment.proofUrl!).catch(() => toast.error("Payment proof could not be downloaded. Refresh the page and try again."))}
                     className="
+                      text-left
                       text-sm
                       text-primary
                       underline
                       break-all
                     "
                   >
-
-                    {payment.proofUrl}
-
-                  </a>
+                    Download attached payment proof
+                  </button>
 
                 ) : (
 

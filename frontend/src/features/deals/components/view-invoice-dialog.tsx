@@ -173,18 +173,12 @@ export function ViewInvoiceDialog({
 
                   </div>
 
-                  <Button
-                    asChild
-                  >
-
-                    <Link
-                      href={`/api/invoices/${invoice.id}/pdf`}
-                      target="_blank"
-                    >
+                  <Button asChild variant="outline">
+                    <Link href={`/invoices/${invoice.id}`}>
 
                       <Eye className="mr-2 h-4 w-4" />
 
-                      View PDF
+                      Open invoice
 
                     </Link>
 

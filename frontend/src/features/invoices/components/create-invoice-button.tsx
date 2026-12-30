@@ -13,7 +13,7 @@ export function CreateInvoiceButton() {
   const [open, setOpen] = useState(false);
   const role = useAuthStore((state) => state.user?.role);
 
-  if (role !== "ADMIN" && role !== "FINANCE" && role !== "SALES") {
+  if (role !== "ADMIN" && role !== "FINANCE") {
     return null;
   }
 

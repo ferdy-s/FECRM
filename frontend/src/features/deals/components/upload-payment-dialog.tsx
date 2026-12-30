@@ -1,660 +1,73 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-import { z } from "zod";
-
-import { useForm } from "react-hook-form";
-
-import { zodResolver } from "@hookform/resolvers/zod";
-
-import {
-  Loader2,
-  Link2,
-  ReceiptText,
-} from "lucide-react";
-
+import { FileUp, Loader2, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmationAlertDialog } from "@/components/common/confirmation-alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useUploadPayment } from "@/hooks/use-upload-payment";
+import type { Invoice } from "@/types/invoice";
 
-import {
-  useUploadPayment,
-} from "@/hooks/use-upload-payment";
+interface Props { invoice: Invoice; open: boolean; onOpenChange: (open: boolean) => void; }
+const supported = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+const formatMoney = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 
-import type {
-  Invoice,
-} from "@/types/invoice";
-
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-
-import {
-  Button,
-} from "@/components/ui/button";
-
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
-
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-
-import {
-  Input,
-} from "@/components/ui/input";
-
-import {
-  Label,
-} from "@/components/ui/label";
-
-//////////////////////////////////////////////////////
-// SCHEMA
-//////////////////////////////////////////////////////
-
-const schema = z.object({
-
-  proofUrl: z
-    .string()
-    .url(
-      "Invalid payment proof URL",
-    ),
-
-});
-
-type FormValues =
-  z.infer<
-    typeof schema
-  >;
-
-//////////////////////////////////////////////////////
-// PROPS
-//////////////////////////////////////////////////////
-
-interface Props {
-
-  invoice: Invoice;
-
-  open: boolean;
-
-  onOpenChange: (
-    open: boolean,
-  ) => void;
-
-}
-
-//////////////////////////////////////////////////////
-// COMPONENT
-//////////////////////////////////////////////////////
-
-export function UploadPaymentDialog({
-
-  invoice,
-
-  open,
-
-  onOpenChange,
-
-}: Props) {
+export function UploadPaymentDialog({ invoice, open, onOpenChange }: Props) {
+  const [amount, setAmount] = useState(String(Math.floor(Number(invoice.remainingAmount))));
+  const [referenceNumber, setReferenceNumber] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-
-  const uploadMutation =
-    useUploadPayment();
-
-  const form =
-    useForm<FormValues>({
-
-      resolver:
-        zodResolver(
-          schema,
-        ),
-
-      defaultValues: {
-
-        proofUrl: "",
-
-      },
-
-    });
+  const mutation = useUploadPayment();
+  const remaining = Math.floor(Number(invoice.remainingAmount));
 
   useEffect(() => {
+    if (!open) { setProofFile(null); setReferenceNumber(""); setAmount(String(remaining)); }
+  }, [open, remaining]);
 
-    if (!open) {
+  const amountNumber = Number(amount);
+  const validation = !Number.isInteger(amountNumber) || amountNumber <= 0 || amountNumber > remaining
+    ? `Enter an amount between Rp 1 and ${formatMoney(remaining)}.`
+    : !proofFile ? "Attach the transfer receipt to submit it for Finance review."
+    : proofFile.size > 10 * 1024 * 1024 ? "Maximum file size is 10 MB."
+    : !supported.includes(proofFile.type) ? "Use JPG, PNG, WebP, or PDF." : "";
 
-      form.reset();
-
-    }
-
-  }, [
-
-    open,
-
-    form,
-
-  ]);
-
-  async function onSubmit(
-    values: FormValues,
-  ) {
-
+  async function submit() {
+    if (!proofFile || validation) return;
     try {
-
-     await uploadMutation.mutateAsync({
-
-  invoiceId: invoice.id,
-
-  amount: Number(
-    invoice.remainingAmount,
-  ),
-
-  proofUrl: values.proofUrl,
-
-});
-
-      toast.success(
-        "Payment uploaded successfully.",
-      );
-
-      onOpenChange(
-        false,
-      );
-
-      form.reset();
-
+      await mutation.mutateAsync({ invoiceId: invoice.id, amount: amountNumber, referenceNumber: referenceNumber.trim() || undefined, proofFile });
+      toast.success("Transfer proof submitted. Finance will review it before the invoice is marked paid.");
+      onOpenChange(false);
     } catch (error) {
-
-      toast.error(
-
-        error instanceof Error
-
-          ? error.message
-
-          : "Failed to upload payment.",
-
-      );
-
+      toast.error(error instanceof Error ? error.message : "Could not submit transfer proof.");
     }
-
   }
 
-  const amount =
-    Number(
-      invoice.remainingAmount,
-    );
-
-  const amountLabel =
-    new Intl.NumberFormat(
-
-      "id-ID",
-
-      {
-
-        style: "currency",
-
-        currency: "IDR",
-
-        maximumFractionDigits: 0,
-
-      },
-
-    ).format(
-      amount,
-    );
-
-  return (
-    <>
-    <Dialog
-
-      open={open}
-
-      onOpenChange={
-        onOpenChange
-      }
-
-    >
-
-      <DialogContent
-        className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] overflow-y-auto sm:max-w-2xl"
-      >
-
+  return <>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-1rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-
-          <DialogTitle>
-
-            Upload Payment
-
-          </DialogTitle>
-
-          <DialogDescription>
-
-            Record a payment against this invoice. The finance team can verify the proof before balances update.
-
-          </DialogDescription>
-
+          <DialogTitle>Submit transfer proof</DialogTitle>
+          <DialogDescription>Finance will verify the bank reference and amount. The invoice balance changes only after approval.</DialogDescription>
         </DialogHeader>
-
-        <Form
-          {...form}
-        >
-
-          <form
-            onSubmit={form.handleSubmit(() => setConfirmOpen(true))}
-            className="
-              space-y-6
-            "
-          >
-
-            <Card>
-
-              <CardContent
-                className="
-                  space-y-5
-                  pt-6
-                "
-              >
-                              <div
-                  className="
-                    grid
-                    gap-5
-                    md:grid-cols-2
-                  "
-                >
-
-                  <div
-                    className="
-                      space-y-2
-                    "
-                  >
-
-                    <Label>
-
-                      Invoice Number
-
-                    </Label>
-
-                 <Input
-
-  readOnly
-
-  disabled
-
-  value={
-    invoice.invoiceNumber ?? ""
-  }
-
-/>
-
-                  </div>
-
-                  <div
-                    className="
-                      space-y-2
-                    "
-                  >
-
-                    <Label>
-
-                      Invoice Type
-
-                    </Label>
-
-                    <Input
-
-                      readOnly
-
-                      disabled
-
-                      value={
-                        invoice.invoiceKind
-                      }
-
-                    />
-
-                  </div>
-
-                </div>
-
-                <div
-                  className="
-                    grid
-                    gap-5
-                    md:grid-cols-2
-                  "
-                >
-
-                  <div
-                    className="
-                      space-y-2
-                    "
-                  >
-
-                    <Label>
-
-                      Payment Method
-
-                    </Label>
-
-                    <Input
-
-                      readOnly
-
-                      disabled
-
-                      value={
-                        invoice.paymentMethod ===
-                        "MANUAL_TRANSFER"
-
-                          ? "Manual Transfer"
-
-                          : "QRIS Midtrans"
-                      }
-
-                    />
-
-                  </div>
-
-                  <div
-                    className="
-                      space-y-2
-                    "
-                  >
-
-                    <Label>
-
-                      Payment Type
-
-                    </Label>
-
-                    <Input
-
-                      readOnly
-
-                      disabled
-
-                      value={
-                        invoice.paymentType
-                      }
-
-                    />
-
-                  </div>
-
-                </div>
-
-                <div
-                  className="
-                    grid
-                    gap-5
-                    md:grid-cols-2
-                  "
-                >
-
-                  <div
-                    className="
-                      space-y-2
-                    "
-                  >
-
-                    <Label>
-
-                      Payment Amount
-
-                    </Label>
-
-                    <Input
-
-                      readOnly
-
-                      disabled
-
-                      value={
-                        amountLabel
-                      }
-
-                    />
-
-                  </div>
-
-                  <div
-                    className="
-                      space-y-2
-                    "
-                  >
-
-                    <Label>
-
-                      Invoice Status
-
-                    </Label>
-
-                    <Input
-
-                      readOnly
-
-                      disabled
-
-                      value={
-                        invoice.status
-                      }
-
-                    />
-
-                  </div>
-
-                </div>
-                                <FormField
-                  control={form.control}
-                  name="proofUrl"
-                  render={({ field }) => (
-
-                    <FormItem>
-
-                      <FormLabel>
-
-                        Payment Proof URL
-
-                      </FormLabel>
-
-                      <FormControl>
-
-                        <div
-                          className="
-                            relative
-                          "
-                        >
-
-                          <Link2
-                            className="
-                              absolute
-                              left-3
-                              top-1/2
-                              h-4
-                              w-4
-                              -translate-y-1/2
-                              text-muted-foreground
-                            "
-                          />
-
-                          <Input
-                            placeholder="https://..."
-                            className="pl-10"
-                            {...field}
-                          />
-
-                        </div>
-
-                      </FormControl>
-
-                      <FormMessage />
-
-                    </FormItem>
-
-                  )}
-                />
-
-
-                {form.getValues(
-                  "proofUrl",
-                ) && (
-
-                  <Card
-                    className="
-                      border-dashed
-                    "
-                  >
-
-                    <CardContent
-                      className="
-                        flex
-                        items-center
-                        gap-3
-                        pt-6
-                      "
-                    >
-
-                      <ReceiptText
-                        className="
-                          h-5
-                          w-5
-                          text-primary
-                        "
-                      />
-
-                      <div
-                        className="
-                          min-w-0
-                          flex-1
-                        "
-                      >
-
-                        <p
-                          className="
-                            text-sm
-                            font-medium
-                          "
-                        >
-
-                          Payment Proof
-
-                        </p>
-
-                        <a
-                          href={form.getValues(
-                            "proofUrl",
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="
-                            block
-                            truncate
-                            text-sm
-                            text-primary
-                            hover:underline
-                          "
-                        >
-
-                          {form.getValues(
-                            "proofUrl",
-                          )}
-
-                        </a>
-
-                      </div>
-
-                    </CardContent>
-
-                  </Card>
-
-                )}
-
-              </CardContent>
-
-            </Card>
-                        <DialogFooter>
-
-              <Button
-                type="button"
-                variant="outline"
-                disabled={
-                  uploadMutation.isPending
-                }
-                onClick={() =>
-                  onOpenChange(
-                    false,
-                  )
-                }
-              >
-
-                Cancel
-
-              </Button>
-
-              <Button
-                type="submit"
-                disabled={
-                  uploadMutation.isPending
-                }
-              >
-
-                {uploadMutation.isPending ? (
-
-                  <>
-
-                    <Loader2
-                      className="
-                        mr-2
-                        h-4
-                        w-4
-                        animate-spin
-                      "
-                    />
-
-                    Uploading...
-
-                  </>
-
-                ) : (
-
-                  "Upload Payment"
-
-                )}
-
-              </Button>
-
-            </DialogFooter>
-
-          </form>
-
-        </Form>
-
+        <div className="space-y-5 py-2">
+          <div className="rounded-lg border bg-muted/30 p-4 text-sm">
+            <div className="flex justify-between gap-4"><span className="text-muted-foreground">Invoice</span><span className="font-medium">{invoice.invoiceNumber ?? "Draft"}</span></div>
+            <div className="mt-2 flex justify-between gap-4"><span className="text-muted-foreground">Remaining balance</span><span className="font-semibold">{formatMoney(remaining)}</span></div>
+          </div>
+          <div className="grid gap-2"><Label htmlFor="payment-amount">Transfer amount (IDR)</Label><Input id="payment-amount" inputMode="numeric" type="number" min="1" max={remaining} step="1" value={amount} onChange={(event) => setAmount(event.target.value)} /><p className="text-xs text-muted-foreground">Partial payments are allowed. Amount cannot exceed the outstanding balance.</p></div>
+          <div className="grid gap-2"><Label htmlFor="payment-reference">Bank reference (optional)</Label><Input id="payment-reference" maxLength={100} value={referenceNumber} onChange={(event) => setReferenceNumber(event.target.value)} placeholder="Transaction reference from bank receipt" /></div>
+          <div className="grid gap-2"><Label htmlFor="payment-proof">Transfer receipt</Label><Input id="payment-proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => setProofFile(event.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">JPG, PNG, WebP, or PDF. Maximum 10 MB. Evidence is private to Sales assigned to this deal and Finance/Admin.</p></div>
+          {proofFile && <div className="flex min-w-0 items-center gap-3 rounded-lg border p-3 text-sm"><ReceiptText className="size-4 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{proofFile.name}</span><span className="shrink-0 text-muted-foreground">{(proofFile.size / 1024 / 1024).toFixed(1)} MB</span></div>}
+          <p aria-live="polite" className="text-sm text-destructive">{validation}</p>
+        </div>
+        <DialogFooter className="gap-2 sm:gap-2"><Button variant="outline" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>Cancel</Button><Button onClick={() => setConfirmOpen(true)} disabled={!!validation || mutation.isPending}><FileUp className="mr-2 size-4" />Submit proof</Button></DialogFooter>
       </DialogContent>
-
     </Dialog>
-    <ConfirmationAlertDialog
-      open={confirmOpen}
-      onOpenChange={setConfirmOpen}
-      title="Submit this payment proof?"
-      description={`Submit a payment of ${amountLabel} against invoice ${invoice.invoiceNumber ?? "selected invoice"}. The amount will be recorded for finance review.`}
-      confirmLabel="Submit payment proof"
-      pending={uploadMutation.isPending}
-      onConfirm={() => onSubmit(form.getValues())}
-    />
-    </>
-
-  );
-
+    <ConfirmationAlertDialog open={confirmOpen} onOpenChange={setConfirmOpen} title="Submit this transfer for review?" description={`${formatMoney(amountNumber || 0)} for ${invoice.invoiceNumber ?? "this invoice"} will be sent to Finance. The invoice will remain unpaid until Finance verifies the proof.`} confirmLabel="Submit for review" pending={mutation.isPending} onConfirm={submit} />
+  </>;
 }
 
 export default UploadPaymentDialog;

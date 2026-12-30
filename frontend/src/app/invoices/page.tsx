@@ -1,3 +1,8 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
 import {
   DashboardLayout,
 } from "@/components/layout/dashboard-layout";
@@ -11,9 +16,19 @@ import {
   InvoiceTable,
 } from "@/features/invoices/components/invoice-table";
 
-import { CreateInvoiceButton } from "@/features/invoices/components/create-invoice-button";
+import { useRole } from "@/hooks/use-role";
+import { Role } from "@/constants/roles";
 
 export default function InvoicesPage() {
+  const role = useRole();
+  const router = useRouter();
+  const canAccessBilling = [Role.ADMIN, Role.FINANCE, Role.MANAGER].includes(role as Role);
+
+  useEffect(() => {
+    if (role && !canAccessBilling) router.replace("/deals");
+  }, [canAccessBilling, role, router]);
+
+  if (!role || !canAccessBilling) return null;
 
   return (
 

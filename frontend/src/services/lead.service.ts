@@ -155,9 +155,6 @@ async updateLead(
         assignedTo:
           payload.assignedTo,
 
-        status:
-          payload.status,
-
       },
 
     );

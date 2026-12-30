@@ -32,6 +32,7 @@ import {
 import type {
   Deal,
 } from "@/types/deal";
+import { useRole } from "@/hooks/use-role";
 
 interface Props {
   deal: Deal;
@@ -52,6 +53,8 @@ function currency(value: number) {
 export function InvoiceSummaryCard({
   deal,
 }: Props) {
+  const role = useRole();
+  const canUploadPayment = role === "ADMIN" || role === "SALES";
 
   const invoices =
     deal.invoices ?? [];
@@ -147,11 +150,10 @@ export function InvoiceSummaryCard({
 
               </div>
 
-              {invoice.paymentMethod ===
+              {canUploadPayment && invoice.paymentMethod ===
                 "MANUAL_TRANSFER" &&
 
-                invoice.status ===
-                  "UNPAID" && (
+                invoice.status !== "PAID" && invoice.status !== "CANCELLED" && !invoice.payments?.some((payment) => payment.paymentMethod === "MANUAL_TRANSFER" && payment.status === "PENDING") && (
 
                 <Button
                   onClick={() => {
@@ -167,7 +169,7 @@ export function InvoiceSummaryCard({
                   }}
                 >
 
-                  Upload Payment
+                  Upload transfer proof
 
                 </Button>
 

@@ -36,6 +36,7 @@ import type {
 import {
   useUpdateLead,
 } from "@/hooks/use-update-lead";
+import { useUpdateLeadStatus } from "@/hooks/use-update-lead-status";
 
 import {
   useLeadSources,
@@ -61,7 +62,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   useSendWhatsapp,
@@ -102,11 +103,14 @@ function statusVariant(
     case "QUALIFIED":
       return "bg-blue-100 text-blue-700";
 
-    case "NEGOTIATION":
-      return "bg-orange-100 text-orange-700";
+    case "CONTACTED":
+      return "bg-purple-100 text-purple-700";
 
     case "WON":
       return "bg-green-100 text-green-700";
+
+    case "LOST":
+      return "bg-red-100 text-red-700";
 
     default:
       return "";
@@ -125,10 +129,8 @@ export function LeadDetailHeader(
   }: LeadDetailHeaderProps
 ) {
 
-const [
-  confirmFinalStatus,
-  setConfirmFinalStatus,
-] = useState(false);
+const [confirmStatusChange, setConfirmStatusChange] = useState(false);
+const [nextStatus, setNextStatus] = useState<LeadStatus | null>(null);
 
   const [message, setMessage] =
   useState(
@@ -146,6 +148,8 @@ ${lead.assignee.name}
 
 FECRM Sales Team`
 );
+
+const [whatsappSheetOpen, setWhatsappSheetOpen] = useState(false);
 
 const {
   mutate,
@@ -181,8 +185,13 @@ const [status, setStatus] =
     lead.status as LeadStatus
   );
 
+useEffect(() => {
+  setStatus(lead.status as LeadStatus);
+}, [lead.status]);
+
 const updateLeadMutation =
   useUpdateLead();
+const updateLeadStatusMutation = useUpdateLeadStatus();
 
 const isConverted =
   lead.deals.length > 0;
@@ -216,8 +225,6 @@ const isConverted =
     sourceId,
 
     assignedTo: lead.assignedTo,
-
-    status,
 
   });
 
@@ -387,6 +394,75 @@ const [template, setTemplate] =
       shadow-sm
     "
   >
+        {permission.canEditLead && !isConverted && (
+          <div className="space-y-2 rounded-xl border bg-muted/20 p-4">
+            <Label htmlFor="lead-status">Lead status</Label>
+            <Select
+              value={status}
+              onValueChange={(value) => {
+                const selected = value as LeadStatus;
+                if (selected !== status) {
+                  setNextStatus(selected);
+                  setConfirmStatusChange(true);
+                }
+              }}
+            >
+              <SelectTrigger id="lead-status" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NEW">New</SelectItem>
+                <SelectItem value="CONTACTED">Contacted</SelectItem>
+                <SelectItem value="WON">Won</SelectItem>
+                <SelectItem value="LOST">Lost</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        <AlertDialog
+          open={confirmStatusChange}
+          onOpenChange={(open) => {
+            setConfirmStatusChange(open);
+            if (!open && !updateLeadStatusMutation.isPending) setNextStatus(null);
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirm lead status change</AlertDialogTitle>
+              <AlertDialogDescription>
+                Change this lead from <strong>{status}</strong> to{" "}
+                <strong>{nextStatus}</strong>? This update will be recorded in the activity history.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={updateLeadStatusMutation.isPending}>
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                disabled={!nextStatus || updateLeadStatusMutation.isPending}
+                onClick={(event) => {
+                  event.preventDefault();
+                  if (!nextStatus) return;
+                  updateLeadStatusMutation.mutate(
+                    { leadId: lead.id, status: nextStatus },
+                    {
+                      onSuccess: () => {
+                        setStatus(nextStatus);
+                        setNextStatus(null);
+                        setConfirmStatusChange(false);
+                      },
+                      onError: () => setConfirmStatusChange(false),
+                    },
+                  );
+                }}
+              >
+                {updateLeadStatusMutation.isPending ? "Updating…" : "Confirm change"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
      <div
   className="
     flex
@@ -474,9 +550,6 @@ const [template, setTemplate] =
           </p>
         </div>
 
-        <Badge>
-          {lead.status}
-        </Badge>
       </div>
 
       <div
@@ -619,52 +692,6 @@ const [template, setTemplate] =
   </Select>
 
 </div>
-    <div className="space-y-2">
-      <Label>Status</Label>
-
-    <Select
-  value={status}
-  disabled={isConverted}
-  onValueChange={(value) =>
-    setStatus(
-      value as LeadStatus
-    )
-  }
->
-        <SelectTrigger
-          className="
-            w-full
-            h-11
-          "
-        >
-          <SelectValue />
-        </SelectTrigger>
-
-       <SelectContent>
-
-  <SelectItem value="NEW">
-    New
-  </SelectItem>
-
-  <SelectItem value="CONTACTED">
-    Contacted
-  </SelectItem>
-
-  <SelectItem value="NEGOTIATION">
-    Negotiation
-  </SelectItem>
-
-  <SelectItem value="WON">
-    Won
-  </SelectItem>
-
-  <SelectItem value="LOST">
-    Lost
-  </SelectItem>
-
-</SelectContent>
-      </Select>
-    </div>
   </div>
     </div>
     
@@ -684,24 +711,7 @@ const [template, setTemplate] =
     isConverted ||
     updateLeadMutation.isPending
   }
-  onClick={() => {
-
-    if (
-      status === "WON" ||
-      status === "LOST"
-    ) {
-
-      setConfirmFinalStatus(
-        true,
-      );
-
-      return;
-
-    }
-
-    saveLead();
-
-  }}
+  onClick={saveLead}
 >
 
   {updateLeadMutation.isPending
@@ -709,68 +719,6 @@ const [template, setTemplate] =
     : "Save Changes"}
 
 </Button>
-<AlertDialog
-  open={confirmFinalStatus}
-  onOpenChange={
-    setConfirmFinalStatus
-  }
->
-
-  <AlertDialogContent>
-
-    <AlertDialogHeader>
-
-      <AlertDialogTitle>
-
-        Confirm Final Status
-
-      </AlertDialogTitle>
-
-      <AlertDialogDescription>
-
-        You selected
-        <strong>
-          {" "}
-          {status}
-        </strong>
-        .
-
-        <br />
-        <br />
-
-        This is a final lead status.
-
-        After saving, this lead can no longer be changed.
-
-      </AlertDialogDescription>
-
-    </AlertDialogHeader>
-
-    <AlertDialogFooter>
-
-      <AlertDialogCancel>
-        Cancel
-      </AlertDialogCancel>
-
-      <AlertDialogAction
-        onClick={() => {
-
-          setConfirmFinalStatus(
-            false,
-          );
-
-          saveLead();
-
-        }}
-      >
-        Confirm
-      </AlertDialogAction>
-
-    </AlertDialogFooter>
-
-  </AlertDialogContent>
-
-</AlertDialog>
 </div>
 
   </div>
@@ -1023,7 +971,7 @@ FECRM Sales Team`
       {/* WHATSAPP */}
 {
   permission.canSendWhatsApp && (
-      <Sheet>
+      <Sheet open={whatsappSheetOpen} onOpenChange={setWhatsappSheetOpen}>
   <SheetTrigger asChild>
     <Button
       variant="outline"
@@ -1050,8 +998,7 @@ FECRM Sales Team`
       </SheetTitle>
 
       <SheetDescription>
-        Kirim pesan langsung ke lead
-        menggunakan template FECRM.
+        Kirim pesan langsung ke lead menggunakan template FECRM. Pastikan sesi WhatsApp backend sudah terhubung; scan QR di terminal backend bila diminta.
       </SheetDescription>
     </SheetHeader>
 
@@ -1102,7 +1049,7 @@ FECRM Sales Team`
             </p>
 
             <p className="font-medium">
-              {lead.phone}
+              {lead.phone || "No phone number on this lead"}
             </p>
           </div>
 
@@ -1174,12 +1121,12 @@ e.target.value
         </Button>
 
         <Button
-    disabled={isPending}
+    disabled={isPending || !lead.phone || !message.trim()}
     onClick={() =>
         mutate({
             leadId: lead.id,
             message,
-        })
+        }, { onSuccess: () => setWhatsappSheetOpen(false) })
     }
 >
     <MessageSquare

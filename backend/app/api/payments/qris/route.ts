@@ -17,7 +17,7 @@ export const POST =
   withError(
     requireAuth(
       requireRole([
-        "FINANCE"
+        "ADMIN", "FINANCE", "SALES"
       ])(
         async (
           req: Request
@@ -29,7 +29,8 @@ export const POST =
           const result =
             await qrisService
               .generate(
-                body.invoiceId
+                body.invoiceId,
+                (req as any).user,
               );
 
           return success(
